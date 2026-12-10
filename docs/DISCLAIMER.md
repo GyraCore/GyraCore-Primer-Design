@@ -99,8 +99,7 @@ a missing tool.
 The only connection the program makes by itself is the **check for a newer
 version** — once a day at start, by downloading the file with the version number
 and the changelog entry, with no gene data and no user identifier. It can be
-turned off in “About” → “Updates”. The program asks for no money, handles no
-payments and has no donation button. Details: `docs/PRIVACY_POLICY.md`.
+turned off in “About” → “Updates”. Details: `docs/PRIVACY_POLICY.md`.
 
 ## 7. Changes of methodology
 The rules for assessing oligonucleotides may change between versions — a change of

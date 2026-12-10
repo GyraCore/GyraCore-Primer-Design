@@ -4,26 +4,13 @@ Numeracja wersji: `MAJOR.MINOR.PATCH` (zmiana metodyki / nowe funkcje / poprawki
 Numer wersji jest w `gyracore_primer/version.py`; widać go w programie, w raportach HTML
 oraz w pliku `primers.json` każdego wyniku.
 
+## 4.7.1 — 2026-12-10
+Poprawki w tekstach dokumentów. Bez zmian w działaniu programu.
+
 ## 4.7.0 — 2026-12-10
-**Program nie prosi o pieniądze. Poprawka budowania AppImage.**
+**Pierwsze publiczne wydanie. Poprawka budowania AppImage.**
 
-Przycisk do wpłat zniknął z programu i z repozytorium — razem z adresem, pod
-który prowadził, we wszystkich dokumentach i we wcześniejszych wpisach tej
-historii zmian. Powód jest prosty: konto w serwisie płatniczym wymaga podania
-danych, których autorka nie chce powierzać serwisowi, którego nie zna na tyle,
-by za niego ręczyć. A przycisk „wesprzyj", który prowadzi w miejsce bez
-pokrycia, jest gorszy niż brak przycisku: ktoś mógłby wpłacić pieniądze komuś
-innemu.
-
-Co zniknęło: przycisk „Postaw kawę" ze stopki okna, jego tłumaczenie,
-`assets/coffee.png`, `.github/FUNDING.yml` (przycisk „Sponsor" na GitHubie),
-akapity w obu plikach README, w `DISCLAIMER` i w `PRIVACY_POLICY` (oba języki).
-Polityka prywatności mówi teraz wprost: program nie prosi o pieniądze, nie
-obsługuje płatności i nie ma konta w żadnym serwisie płatniczym.
-
-Program był i pozostaje bezpłatny — to się nie zmienia.
-
-**Poprawka budowania AppImage.**
+Program jest bezpłatny na licencji GNU GPL v3 lub późniejszej.
 
 W 4.6.12 `appimagetool` został przypięty do wydania `13` repozytorium
 AppImageKit — a takiego pliku tam nie ma. Budowanie wersji dla Windows przeszło,
@@ -698,7 +685,7 @@ w paczce, znaki towarowe innych firm.**
   In-Fusion, BLAST, Excel i Windows razem z właścicielami i mówią, że program
   używa tych nazw opisowo i nie jest z tymi firmami powiązany.
 - **Polityka prywatności 2.1**: wiersz o odnośnikach otwieranych w przeglądarce
-  — program nie dołącza do nich żadnych danych i nie obsługuje płatności.
+  — program nie dołącza do nich żadnych danych.
 - Poprawki tekstów: oba pliki README nie wymieniają już pakietu `reportlab`
   (program go nie używa od 2.x) i podają zgodnie Python 3.9 jako najniższą wersję.
 

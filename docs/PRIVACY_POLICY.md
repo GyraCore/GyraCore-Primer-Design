@@ -49,9 +49,6 @@ The program **does not ask for an e-mail address or an NCBI API key** and never
 sends them anywhere. It identifies itself to NCBI servers by the program name
 alone.
 
-The program asks for no money. It has no donation button, handles no payments
-and holds no account with any payment service.
-
 Processing of data by NCBI, Ensembl, PyPI, Ubuntu and GitHub is subject to
 their own privacy policies.
 

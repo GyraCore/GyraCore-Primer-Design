@@ -102,8 +102,7 @@ wariantów albo instalację brakujących narzędzi.
 Jedyne połączenie, które program nawiązuje sam, to **sprawdzenie, czy jest nowsza
 wersja** — raz dziennie przy starcie, przez pobranie pliku z numerem wersji
 i opisem zmian, bez danych o genach i bez identyfikatora użytkownika. Można je
-wyłączyć w „O programie” → „Aktualizacje”. Program nie prosi o pieniądze, nie
-obsługuje płatności i nie ma przycisku do wpłat. Szczegóły:
+wyłączyć w „O programie” → „Aktualizacje”. Szczegóły:
 `docs/PRIVACY_POLICY.pl.md`.
 
 ## 7. Zmiany metodyki
