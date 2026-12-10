@@ -4,6 +4,13 @@ Numeracja wersji: `MAJOR.MINOR.PATCH` (zmiana metodyki / nowe funkcje / poprawki
 Numer wersji jest w `gyracore_primer/version.py`; widać go w programie, w raportach HTML
 oraz w pliku `primers.json` każdego wyniku.
 
+## 4.7.3 — 2026-12-10
+Budowanie wydania tworzy teraz **szkic**, wgrywa do niego pliki i dopiero potem
+go publikuje. Przy włączonej opcji „release immutability" GitHub przyjmuje pliki
+wyłącznie przed opublikowaniem wydania, więc dotychczasowa kolejność kończyła się
+wydaniem bez plików. Tag trzeba od teraz wypychać poleceniem `git push`, a nie
+tworzyć ze strony „Releases".
+
 ## 4.7.2 — 2026-12-10
 W obu plikach README, na pierwszym ekranie, zdanie o tym, że program jest
 bezpłatny, nie prosi o wpłaty i że żadna strona zbierająca pieniądze nie jest
