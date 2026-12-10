@@ -128,9 +128,11 @@ def collect() -> str:
         "NIE są dołączane do paczki:",
         "  NCBI BLAST+ — program pobiera go na życzenie ze strony NCBI",
         "    (praca rządu USA, domena publiczna).",
-        "  ViennaRNA — jej licencja zabrania rozpowszechniania za opłatą, więc nie",
-        "    wchodzi do paczki; przy instalacji z kodu źródłowego instaluje ją",
-        "    użytkownik: https://www.tbi.univie.ac.at/RNA/",
+        "  ViennaRNA — jej licencja zabrania rozpowszechniania jej za opłatą, a GPL",
+        "    daje każdemu odbiorcy tego programu prawo przekazać go dalej za opłatą;",
+        "    jedno z drugim nie może być w jednej paczce, więc ViennaRNA do niej nie",
+        "    wchodzi. Przy instalacji z kodu źródłowego instaluje ją użytkownik:",
+        "    https://www.tbi.univie.ac.at/RNA/",
         "",
     ]
     return "\n".join(lines) + "\n"

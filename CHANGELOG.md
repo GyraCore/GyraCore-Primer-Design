@@ -4,6 +4,35 @@ Numeracja wersji: `MAJOR.MINOR.PATCH` (zmiana metodyki / nowe funkcje / poprawki
 Numer wersji jest w `gyracore_primer/version.py`; widać go w programie, w raportach HTML
 oraz w pliku `primers.json` każdego wyniku.
 
+## 4.8.1 — 2026-12-10
+**Poprawka: zainstalowany program nie widział primer3-py.**
+
+W paczkach 4.7.x i 4.8.0 strona „Środowisko" pokazywała `primer3-py` jako
+brakujący i radziła zainstalować program jeszcze raz — co nie pomagało, bo wina
+nie leżała po stronie instalacji. PyInstaller zabierał z primer3-py tylko
+skompilowane rozszerzenie, a nie 46 plików z parametrami termodynamicznymi,
+które pakiet niesie w `primer3/src/libprimer3/primer3_config`. Bez nich
+biblioteka C wychodzi longjmp-em ze swojej obsługi błędu już przy imporcie
+i proces ginie — program widzi to jako „nie ma primer3-py".
+
+Przepis dla PyInstallera zabiera teraz te pliki (`collect_data_files`), a nowy
+test pilnuje, żeby nie zniknęły. **Dotyczyło to wyłącznie wersji z instalatora
+i AppImage; uruchamiana z kodu źródłowego działała poprawnie** — i dlatego nie
+złapały tego testy.
+
+Strona „Środowisko" pokazuje przy nieudanej kontroli powód, a nie samo słowo
+„brak" — przy tej usterce widać było tylko „brak" i nie dało się dojść, co się
+stało.
+
+**Prawdziwy powód, dla którego ViennaRNA nie wchodzi do paczek.** Teksty mówiły,
+że „jej licencja nie pozwala rozpowszechniać jej za opłatą" — co sugerowało, że
+chodzi o cenę tego programu. Nie chodzi: program jest i będzie bezpłatny.
+Licencja ViennaRNA zabrania rozpowszechniania **jej** za opłatą, a GPL daje
+każdemu odbiorcy tego programu prawo przekazać go dalej za opłatą. Tych dwóch
+rzeczy nie da się włożyć do jednej paczki, niezależnie od ceny programu.
+Poprawione w obu README, w przepisie PyInstallera, w kontroli środowiska
+i w zestawieniu licencji.
+
 ## 4.8.0 — 2026-12-10
 **Program wymaga Pythona 3.12 lub nowszego; paczki budują się na 3.13.**
 
