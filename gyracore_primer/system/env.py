@@ -209,10 +209,10 @@ def run_checks(cfg: dict, info: PlatformInfo) -> List[Check]:
     # exactly what leads out of it
     full = True
 
-    pyok = sys.version_info >= (3, 9)
-    checks.append(Check("python", "System", "Python ≥ 3.9", pyok, True,
+    pyok = sys.version_info >= (3, 12)
+    checks.append(Check("python", "System", "Python ≥ 3.12", pyok, True,
                         platform.python_version(),
-                        None if pyok else Fix("info", hint="Zainstaluj Python 3.9+")))
+                        None if pyok else Fix("info", hint="Zainstaluj Python 3.12+")))
     if ui:
         tk_ok, tk_v = _module_ok("tkinter")
         checks.append(Check("tkinter", "Python", "tkinter (okna)", tk_ok, True, tk_v,

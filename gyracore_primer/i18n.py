@@ -297,7 +297,7 @@ EN = {
     "Zainstaluj": "Install",
     "Ustaw": "Set",
     "wszystko na miejscu": "all in place",
-    "Python ≥ 3.9": "Python ≥ 3.9",
+    "Python ≥ 3.12": "Python ≥ 3.12",
     "tkinter (okna)": "tkinter (windows)",
     "Lokalna baza sekwencji RefSeq": "Local RefSeq sequence database",
     "Baza BLAST RNA (off-target)": "RNA BLAST database (off-target)",
@@ -321,7 +321,7 @@ EN = {
     "za stara wersja (wymagane primer3-py ≥ 2.0)": "version too old (primer3-py ≥ 2.0 required)",
     "baza bez -parse_seqids (raport pokazałby wewnętrzne numery zamiast NM_) — zbuduj ponownie":
         "database without -parse_seqids (reports would show internal IDs instead of NM_) — rebuild",
-    "Zainstaluj Python 3.9+": "Install Python 3.9+",
+    "Zainstaluj Python 3.12+": "Install Python 3.12+",
     "Python z python.org": "Python from python.org",
     "Pobierz i zbuduj w „Dane i bazy”": "Download and build in “Data & databases”",
     "Opcjonalnie w „Dane i bazy”": "Optional, in “Data & databases”",
