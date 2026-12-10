@@ -359,6 +359,54 @@ def test_the_user_data_does_not_lie_among_the_program_files(monkeypatch):
         importlib.reload(P)
 
 
+def test_the_spec_collects_every_primer3_submodule():
+    """primer3-py is two compiled extensions, not one.
+
+    `thermoanalysis` imports `p3helpers` while it initialises, from inside
+    Cython-generated code that no static analysis can see. Without
+    collect_submodules PyInstaller packs thermoanalysis alone, importing
+    primer3.bindings then dies with "No module named 'primer3.p3helpers'", and
+    the program reports primer3-py as too old in a package that has the newest
+    one. That shipped in 4.8.0 and 4.8.1.
+    """
+    spec = open(os.path.join(BASE, "packaging", "gyracore_primer.spec"),
+                encoding="utf-8").read()
+    assert 'collect_submodules("primer3")' in spec, \
+        "the spec does not collect the primer3 submodules"
+
+    from PyInstaller.utils.hooks import collect_submodules          # noqa: PLC0415
+    mods = set(collect_submodules("primer3"))
+    for needed in ("primer3.bindings", "primer3.thermoanalysis", "primer3.p3helpers"):
+        assert needed in mods, f"{needed} is not among the collected submodules"
+
+
+def test_the_program_checks_itself():
+    """`--self-test` has to work and to cover what the packages have been missing.
+
+    It is what the release build runs on the program it has just built - the
+    only check that looks inside the package rather than at the source tree.
+    """
+    from gyracore_primer.system import selftest
+    names = [n for n, _ in selftest.CHECKS]
+    for needed in ("primer3-py", "biopython", "own files"):
+        assert needed in names, f"the self-test does not check {needed}"
+
+    ok, detail = True, ""
+    try:
+        detail = dict(selftest.CHECKS)["primer3-py"]()
+    except Exception as e:                                          # noqa: BLE001
+        ok, detail = False, str(e)
+    assert ok, f"primer3-py does not pass the self-test in the source tree: {detail}"
+    assert "calc_tm" in detail
+
+    main = open(os.path.join(BASE, "main.py"), encoding="utf-8").read()
+    assert "--self-test" in main, "main.py does not take --self-test"
+    wf = open(os.path.join(BASE, ".github", "workflows", "release.yml"),
+              encoding="utf-8").read()
+    assert wf.count("--self-test") == 2, \
+        "the release build does not run the self-test on both packages"
+
+
 def test_the_packaged_program_carries_the_primer3_parameters():
     """primer3-py is not just its compiled extension.
 

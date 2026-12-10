@@ -14,7 +14,25 @@ downloads what is missing itself, without administrator rights.
 """
 import sys
 
-from gyracore_primer.gui.starter import main
-
 if __name__ == "__main__":
+    if "--self-test" in sys.argv:
+        # Checks that the built package carries everything the program computes
+        # with, and opens no window - the release build runs this on what it has
+        # just built. See gyracore_primer/system/selftest.py for why.
+        #
+        # An optional path after the flag gets a copy of the report. The .exe is
+        # built windowed, so on Windows nothing it prints reaches the console
+        # that started it; the file is the only way to see what failed.
+        from gyracore_primer.system.selftest import run
+        i = sys.argv.index("--self-test")
+        where = sys.argv[i + 1] if len(sys.argv) > i + 1 else ""
+        code = run()
+        if where:
+            import io as _io
+            buf = _io.StringIO()
+            run(buf)
+            with open(where, "w", encoding="utf-8") as fh:
+                fh.write(buf.getvalue())
+        sys.exit(code)
+    from gyracore_primer.gui.starter import main
     sys.exit(main())

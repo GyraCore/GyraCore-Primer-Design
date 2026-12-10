@@ -4,6 +4,30 @@ Numeracja wersji: `MAJOR.MINOR.PATCH` (zmiana metodyki / nowe funkcje / poprawki
 Numer wersji jest w `gyracore_primer/version.py`; widać go w programie, w raportach HTML
 oraz w pliku `primers.json` każdego wyniku.
 
+## 4.8.2 — 2026-12-10
+**Zainstalowany program naprawdę widzi primer3-py — sprawdzone na zbudowanej paczce.**
+
+4.8.1 dołożyło brakujące pliki z parametrami, ale usterka tylko zmieniła
+postać: zamiast „brak" strona „Środowisko" pokazywała „za stara wersja".
+Prawdziwy powód znaleziony przez zbudowanie paczki i uruchomienie jej:
+
+    ModuleNotFoundError: No module named 'primer3.p3helpers'
+
+primer3-py to **dwa** skompilowane rozszerzenia, nie jedno. `thermoanalysis`
+importuje `p3helpers` przy swojej inicjalizacji, z wnętrza kodu wygenerowanego
+przez Cythona — a tego żadna analiza statyczna nie widzi. PyInstaller pakował
+`thermoanalysis` samo, import `primer3.bindings` padał, a program meldował
+„za stara wersja" mając w środku najnowszą. Przepis używa teraz
+`collect_submodules("primer3")` i `collect_dynamic_libs("primer3")`.
+
+**Program sprawdza sam siebie: `--self-test`.** Nowa, bezokienkowa kontrola
+tego, czy zbudowana paczka niesie wszystko, czym program liczy — primer3-py
+razem z policzeniem Tm, biopython, numpy, openpyxl, Pillow, tkinter oraz
+własne pliki (ikony, dokumenty). **Budowanie wydania uruchamia ją na obu
+zbudowanych paczkach i przerywa się, gdy czegoś brakuje.** Tego nie było: obie
+usterki przeszły przez 444 testy, bo w drzewie źródeł pakiety są kompletne —
+dopiero paczka jest niepełna. Od teraz taka paczka nie wyjdzie z budowania.
+
 ## 4.8.1 — 2026-12-10
 **Poprawka: zainstalowany program nie widział primer3-py.**
 

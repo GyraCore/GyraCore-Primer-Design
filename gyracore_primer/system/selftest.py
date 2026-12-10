@@ -1,0 +1,108 @@
+# -*- coding: utf-8 -*-
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 GyraCore (see LICENSE)
+"""Does the built package really carry everything the program computes with?
+
+PyInstaller packs what it can see, and twice it could not see something that
+only compiled code imports - both times the broken package reached the user:
+
+* 4.7.x - the thermodynamic parameters of libprimer3 (data files) were left
+  out, and importing primer3 killed the process;
+* 4.8.0, 4.8.1 - `primer3.p3helpers` was left out, because `thermoanalysis`
+  imports it from inside Cython-generated code, and `primer3.bindings` could
+  not be imported at all.
+
+The tests of the source tree cannot catch either of those: there the packages
+are complete. This check runs INSIDE the built program, and the release build
+runs it on what it has just built:
+
+    GyraCorePrimerDesign --self-test
+
+It opens no window and needs no screen, so it works on a build runner. It
+writes one line per check and returns 0 when everything is in place.
+"""
+import sys
+import traceback
+from typing import Callable, List, Tuple
+
+
+def _primer3() -> str:
+    """primer3-py: both compiled extensions and the parameters of libprimer3."""
+    import primer3
+    if not hasattr(primer3, "bindings"):
+        raise RuntimeError("primer3.bindings is not there (a missing submodule?)")
+    if not hasattr(primer3.bindings, "design_primers"):
+        raise RuntimeError("primer3.bindings.design_primers is not there")
+    tm = primer3.bindings.calc_tm("ACGTACGTACGTACGTACGT")
+    if not (40.0 < tm < 80.0):
+        raise RuntimeError(f"calc_tm returned {tm}, which is not a melting point")
+    return f"{primer3.__version__}, calc_tm = {tm:.2f} °C"
+
+
+def _biopython() -> str:
+    import Bio
+    import Bio.SeqIO                                            # noqa: F401
+    return Bio.__version__
+
+
+def _numpy() -> str:
+    import numpy
+    return numpy.__version__
+
+
+def _openpyxl() -> str:
+    import openpyxl
+    return openpyxl.__version__
+
+
+def _pillow() -> str:
+    import PIL
+    import PIL._tkinter_finder                                  # noqa: F401
+    return PIL.__version__
+
+
+def _tkinter() -> str:
+    """Only the import - a window needs a screen, a build runner has none."""
+    import tkinter
+    return str(tkinter.TkVersion)
+
+
+def _own_files() -> str:
+    """The icons and the legal documents the program opens from its own folder."""
+    import os
+    from gyracore_primer import paths
+    out = []
+    for name, folder in (("assets", paths.ASSETS), ("docs", paths.DOCS)):
+        if not os.path.isdir(folder):
+            raise RuntimeError(f"{name} is not in the package ({folder})")
+        n = len(os.listdir(folder))
+        if n == 0:
+            raise RuntimeError(f"{name} is in the package but empty ({folder})")
+        out.append(f"{name}: {n}")
+    return ", ".join(out)
+
+
+CHECKS: List[Tuple[str, Callable[[], str]]] = [
+    ("primer3-py", _primer3),
+    ("biopython", _biopython),
+    ("numpy", _numpy),
+    ("openpyxl", _openpyxl),
+    ("pillow", _pillow),
+    ("tkinter", _tkinter),
+    ("own files", _own_files),
+]
+
+
+def run(out=None) -> int:
+    """Runs every check. Returns 0 when all of them pass, 1 otherwise."""
+    out = out or sys.stdout
+    bad = 0
+    for name, fn in CHECKS:
+        try:
+            print(f"OK    {name}: {fn()}", file=out)
+        except Exception as e:                                   # noqa: BLE001
+            bad += 1
+            print(f"FAIL  {name}: {type(e).__name__}: {e}", file=out)
+            traceback.print_exc(file=out)
+    print(f"--- {len(CHECKS) - bad}/{len(CHECKS)} OK", file=out)
+    return 1 if bad else 0

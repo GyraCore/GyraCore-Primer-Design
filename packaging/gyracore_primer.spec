@@ -20,7 +20,8 @@ import os
 import re
 import sys
 
-from PyInstaller.utils.hooks import collect_data_files
+from PyInstaller.utils.hooks import (collect_data_files, collect_dynamic_libs,
+                                     collect_submodules)
 
 ROOT = os.path.abspath(os.path.join(os.getcwd()))
 IS_WIN = sys.platform.startswith("win")
@@ -78,16 +79,24 @@ datas += collect_data_files("customtkinter")
 # imported and the process dies with a segmentation fault - the program then
 # reports primer3-py as missing, in a package that has it.
 datas += collect_data_files("primer3")
+# primer3-py is two compiled extensions, not one: thermoanalysis imports
+# p3helpers while it initialises, from inside Cython-generated code that no
+# static analysis can see. Without collect_submodules PyInstaller packs
+# thermoanalysis alone, the import of primer3.bindings then dies with
+# "No module named 'primer3.p3helpers'", and the program reports primer3-py as
+# too old - in a package that has the newest one.
+primer3_hidden = collect_submodules("primer3")
+primer3_binaries = collect_dynamic_libs("primer3")
 
 hidden = [
     "customtkinter", "PIL._tkinter_finder", "primer3", "Bio", "Bio.SeqIO",
     "numpy", "openpyxl",
-]
+] + primer3_hidden
 
 a = Analysis(
     [os.path.join(ROOT, "main.py")],
     pathex=[ROOT],
-    binaries=[],
+    binaries=primer3_binaries,
     datas=datas,
     hiddenimports=hidden,
     hookspath=[],
