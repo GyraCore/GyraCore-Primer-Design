@@ -49,9 +49,6 @@ w Ensembl, którą można wyłączyć).
 Program **nie prosi o adres e-mail ani o klucz API NCBI** i nigdzie ich nie
 wysyła. Serwerom NCBI przedstawia się samą nazwą programu.
 
-Program nie prosi o pieniądze. Nie ma przycisku do wpłat, nie obsługuje
-płatności i nie ma konta w żadnym serwisie płatniczym.
-
 Przetwarzanie danych przez NCBI, Ensembl, PyPI, Ubuntu i GitHub podlega ich
 własnym politykom prywatności.
 
