@@ -13,6 +13,10 @@ an **HTML** report you print to **PDF**.
 
 > **Release status.** The program is in testing — please report bugs and comments.
 
+> **No money is collected.** The program is free of charge and asks for no
+> payments. No page collecting money is connected with it. The only official
+> source of the program is the repository linked below.
+
 Publisher: **GyraCore** · Licence: **GNU GPL v3.0 or later** ([`LICENSE`](LICENSE)) ·
 Citation: [`CITATION.cff`](CITATION.cff) · Issues and contributions:
 [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md)

@@ -4,6 +4,11 @@ Numeracja wersji: `MAJOR.MINOR.PATCH` (zmiana metodyki / nowe funkcje / poprawki
 Numer wersji jest w `gyracore_primer/version.py`; widać go w programie, w raportach HTML
 oraz w pliku `primers.json` każdego wyniku.
 
+## 4.7.2 — 2026-12-10
+W obu plikach README, na pierwszym ekranie, zdanie o tym, że program jest
+bezpłatny, nie prosi o wpłaty i że żadna strona zbierająca pieniądze nie jest
+z nim powiązana — jedynym oficjalnym źródłem jest to repozytorium.
+
 ## 4.7.1 — 2026-12-10
 Poprawki w tekstach dokumentów. Bez zmian w działaniu programu.
 

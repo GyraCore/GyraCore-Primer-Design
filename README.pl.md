@@ -14,6 +14,10 @@ podglądem wyników oraz raportem **HTML**, z którego drukuje się **PDF**.
 
 > **Status wydania.** Program jest w fazie testów — zgłaszaj błędy i uwagi.
 
+> **Program nie zbiera pieniędzy.** Jest bezpłatny i nie prosi o żadne wpłaty.
+> Żadna strona zbierająca pieniądze nie jest z nim powiązana. Jedynym oficjalnym
+> źródłem programu jest repozytorium podlinkowane niżej.
+
 Wydawca: **GyraCore** · Licencja: **GNU GPL v3.0 lub późniejsza**
 ([`LICENSE`](LICENSE)) · Cytowanie: [`CITATION.cff`](CITATION.cff) · Zgłoszenia
 i wkład: [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md)
