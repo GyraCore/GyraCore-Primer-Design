@@ -374,7 +374,10 @@ def test_the_spec_collects_every_primer3_submodule():
     assert 'collect_submodules("primer3")' in spec, \
         "the spec does not collect the primer3 submodules"
 
-    from PyInstaller.utils.hooks import collect_submodules          # noqa: PLC0415
+    try:
+        from PyInstaller.utils.hooks import collect_submodules      # noqa: PLC0415
+    except ModuleNotFoundError:                                     # a bare checkout
+        pytest.skip("PyInstaller is not installed - only the spec was checked")
     mods = set(collect_submodules("primer3"))
     for needed in ("primer3.bindings", "primer3.thermoanalysis", "primer3.p3helpers"):
         assert needed in mods, f"{needed} is not among the collected submodules"
