@@ -97,8 +97,21 @@ jobs:
                   out.append(line)
           print("\n".join(out).strip() or f"GyraCore Primer Design {ver}")
           PY
+      # With release immutability on, GitHub accepts assets only BEFORE a release
+      # is published. So the release is created as a draft, the files go into the
+      # draft, and only then is it published - at which point it is frozen with
+      # its files already in place.
+      #
+      # This also means the tag must be pushed with git, not created from the
+      # Releases page: a release made there is published at once, and the upload
+      # that follows is refused.
       - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           files: artifacts/**/*
           body_path: notes.md
-          draft: false
+          draft: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: gh release edit "$TAG" --draft=false --repo "$GITHUB_REPOSITORY"
