@@ -4,6 +4,64 @@ Numeracja wersji: `MAJOR.MINOR.PATCH` (zmiana metodyki / nowe funkcje / poprawki
 Numer wersji jest w `gyracore_primer/version.py`; widać go w programie, w raportach HTML
 oraz w pliku `primers.json` każdego wyniku.
 
+## 4.8.0 — 2026-12-10
+**Poprawka: zainstalowany program nie widział primer3-py.**
+
+W paczkach 4.7.x strona „Środowisko" pokazywała `primer3-py` jako brakujący
+i radziła zainstalować program jeszcze raz — co nie pomagało, bo wina nie
+leżała po stronie instalacji. PyInstaller zabierał z primer3-py tylko
+skompilowane rozszerzenie, a nie 46 plików z parametrami termodynamicznymi,
+które pakiet niesie w `primer3/src/libprimer3/primer3_config`. Bez nich
+biblioteka C wychodzi longjmp-em ze swojej obsługi błędu już przy imporcie
+i proces ginie — program widzi to jako „nie ma primer3-py".
+
+Przepis dla PyInstallera zabiera teraz te pliki (`collect_data_files`), a nowy
+test pilnuje, żeby nie zniknęły. **To dotyczy wyłącznie wersji z instalatora
+i AppImage; uruchamiana z kodu źródłowego działała poprawnie.**
+
+Strona „Środowisko" pokazuje przy nieudanej kontroli powód, a nie samo słowo
+„brak" — przy tej usterce widać było tylko „brak" i nie dało się dojść, co się
+właściwie stało.
+
+**Prawdziwy powód, dla którego ViennaRNA nie wchodzi do paczek.** Teksty mówiły,
+że „jej licencja nie pozwala rozpowszechniać jej za opłatą" — co sugerowało, że
+chodzi o cenę tego programu. Nie chodzi: program jest i będzie bezpłatny.
+Licencja ViennaRNA zabrania rozpowszechniania **jej** za opłatą, a GPL daje
+każdemu odbiorcy tego programu prawo przekazać go dalej za opłatą. Tych dwóch
+rzeczy nie da się włożyć do jednej paczki, niezależnie od tego, ile kosztuje
+program. Poprawione w obu README, w przepisie PyInstallera, w kontroli
+środowiska i w zestawieniu licencji.
+
+**Program wymaga Pythona 3.12 lub nowszego; paczki budują się na 3.13.**
+
+Deklaracja „3.9 lub nowszy" nie była prawdziwa: wersje bibliotek przypięte
+w `requirements-lock.txt`, czyli te, którymi budują się wydania, wymagają
+nowszego Pythona — numpy 2.5 wymaga 3.12, pillow 13 wymaga 3.11, biopython 1.88
+wymaga 3.10. Instalacja z tego pliku na 3.9 nie mogła się udać.
+
+Próg podniesiony do **3.12** w `pyproject.toml`, w obu plikach README i w
+kontroli środowiska w samym programie — strona „Środowisko" sprawdza teraz 3.12.
+Znaczniki `python_version >= "3.10"` przy `truststore` zniknęły jako zbędne.
+
+Instalator Windows i AppImage budują się od tego wydania na **Pythonie 3.13**,
+czyli to on jest zapakowany w obu plikach. Próg 3.12 dotyczy uruchamiania
+z kodu źródłowego; kto pobiera gotową paczkę, nie potrzebuje Pythona wcale.
+
+Testy chodzą na **3.12 i 3.13**.
+
+**Fragmenty kodu wróciły do Dokumentacji po angielsku.** W 4.6.11 zostały z niej
+wycięte, bo w kodzie zostają polskie napisy — te, które program pokazuje
+użytkownikowi, a które są jednocześnie kluczami słownika tłumaczeń. Zamiast
+kodu był spis funkcji z plikiem i numerami wierszy, co osobie sprawdzającej
+rachunek nie wystarcza. Kod jest cytatem ze źródła, nie tekstem pisanym do
+czytelnika, więc wraca w obu wersjach językowych w całości (91 fragmentów
+w każdej). Zasada „po angielsku nic po polsku" nadal obowiązuje wszystko, co
+dokument mówi od siebie — pilnują tego testy, które teraz pomijają wyłącznie
+bloki z kodem.
+
+Paczka dla recenzenta (`audit_html`) miała pełny kod przez cały czas — tamtej
+zmiana z 4.6.11 nie dotyczyła.
+
 ## 4.7.3 — 2026-12-10
 Budowanie wydania tworzy teraz **szkic**, wgrywa do niego pliki i dopiero potem
 go publikuje. Przy włączonej opcji „release immutability" GitHub przyjmuje pliki

@@ -6,9 +6,9 @@
 # The window tests (tkinter, a screen) skip themselves on a runner with no
 # display; everything else runs.
 #
-# Only 3.12 for now - the version the released .exe and AppImage are built with.
-# pyproject declares >= 3.9; adding 3.9 to the matrix would be the way to find
-# out whether that claim still holds, but it belongs in a change of its own.
+# 3.12 is the lowest Python the program supports, 3.13 the one the released
+# .exe and AppImage are built with. Both run here so that a newer Python
+# breaking something shows up on a pull request and not in an installation.
 #
 # Every action is pinned to a full commit SHA, not to a moving tag - see
 # release.yml for why.
@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.12"]          # the version the released packages are built with
+        python: ["3.12", "3.13"]  # the lowest supported and the build version
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1          # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0      # v7.1.0

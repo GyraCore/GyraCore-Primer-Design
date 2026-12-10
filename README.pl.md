@@ -58,14 +58,17 @@ wersja instaluje się na starej i wszystko zastaje na miejscu.
 Do kontroli specyficzności potrzebny jest BLAST+ (NCBI) — program pobierze go
 sam na stronie „Środowisko”, też bez praw administratora.
 
-W gotowych paczkach nie ma ViennaRNA (jej licencja nie pozwala rozpowszechniać jej
-za opłatą, więc nie wkładamy jej do paczki): program działa bez niej i pomija test
-dostępności matrycy. Przy instalacji z kodu źródłowego `pip` instaluje ją razem
-z pozostałymi pakietami.
+W gotowych paczkach nie ma ViennaRNA. Jej licencja zabrania rozpowszechniania jej
+za opłatą, a GPL daje każdemu, kto dostanie ten program, prawo przekazać go dalej
+za opłatą — jedno z drugim nie może jechać w tej samej paczce, niezależnie od tego,
+ile kosztuje ten program (nic). Bez niej program działa i pomija test dostępności
+matrycy. Przy instalacji z kodu źródłowego `pip` instaluje ją razem z pozostałymi
+pakietami: tam obie rzeczy spotykają się na komputerze użytkownika i nic nie jest
+rozpowszechniane.
 
 ### Z kodu źródłowego (dla rozwijających program)
 
-Kopia repozytorium plus Python 3.9 lub nowszy — opis niżej. Tak zainstalowany program
+Kopia repozytorium plus Python 3.12 lub nowszy — opis niżej. Tak zainstalowany program
 aktualizuje się sam (`git pull` po Twojej zgodzie), a z paczki — przez pobranie
 nowego instalatora.
 
@@ -98,7 +101,7 @@ Możesz też kliknąć dwukrotnie **`GyraCore Primer Design.bat`**. Skrót na pu
 z ikoną utworzy plik `Create desktop shortcut.bat`.
 
 **Program nie wymaga uprawnień administratora.** Potrzebny jest tylko
-Python dla Windows (python.org, 3.9 lub nowszy); resztę program doinstaluje sam
+Python dla Windows (python.org, 3.12 lub nowszy); resztę program doinstaluje sam
 na stronie **Środowisko**:
 
 1. **Pakiety Pythona** (customtkinter, primer3-py, biopython, numpy, openpyxl,
@@ -160,7 +163,7 @@ górze listy, a przy każdej jest przycisk:
   „Dane i bazy”.
 
 Sprawdzane elementy:
-- Python ≥ 3.9 i tkinter,
+- Python ≥ 3.12 i tkinter,
 - pakiety: customtkinter, Pillow (z ImageTk), primer3-py, biopython, numpy,
   openpyxl, ViennaRNA, a w Windows także truststore i certifi (certyfikaty HTTPS),
 - BLAST+: `blastn`, `makeblastdb`, `blastdbcmd`,

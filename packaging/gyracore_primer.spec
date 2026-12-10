@@ -72,6 +72,12 @@ for f in ("LICENSE", "NOTICE", "CHANGELOG.md", "README.md", "README.pl.md",
         datas.append((p, "."))
 # the themes and fonts of customtkinter (the library reads them from its own folder)
 datas += collect_data_files("customtkinter")
+# primer3-py carries the thermodynamic parameters of libprimer3 as data files
+# (primer3/src/libprimer3/primer3_config). They are not optional: without them
+# the C library longjmps out of its error handler while primer3 is being
+# imported and the process dies with a segmentation fault - the program then
+# reports primer3-py as missing, in a package that has it.
+datas += collect_data_files("primer3")
 
 hidden = [
     "customtkinter", "PIL._tkinter_finder", "primer3", "Bio", "Bio.SeqIO",
@@ -87,10 +93,12 @@ a = Analysis(
     hookspath=[],
     runtime_hooks=[],
     # heavy libraries the program does not use - without them the package is smaller
-    # "RNA" is ViennaRNA: its licence forbids distribution for a fee, so we do not
-    # put it into the package with the program (without it the program works and
-    # skips the template accessibility test). From the source code the user
-    # installs it themselves.
+    # "RNA" is ViennaRNA. Its licence forbids redistributing it for a fee, while
+    # the GPL grants every recipient of this program the right to pass it on for a
+    # fee - so the two cannot travel in one package, whatever this program costs
+    # (nothing). Hence it stays out of the build; without it the program works and
+    # skips the template accessibility test. From the source code the user installs
+    # it themselves, and nothing is redistributed then.
     excludes=["RNA", "matplotlib", "scipy", "pandas", "pytest", "IPython", "tornado",
               "notebook", "setuptools._distutils"],
     noarchive=False,

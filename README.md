@@ -57,14 +57,16 @@ the old one leaving everything in place.
 The specificity check needs BLAST+ (NCBI) — the program downloads it for you on the
 “Environment” page, also without administrator rights.
 
-The ready-made packages do not contain ViennaRNA (its license does not allow
-redistribution for a fee, so it is left out of the package): the program works without it
-and skips the template accessibility test. Installed from source, `pip` installs it
-along with the other packages.
+The ready-made packages do not contain ViennaRNA. Its license forbids redistributing it
+for a fee, while the GPL gives everyone who receives this program the right to pass it on
+for a fee — so the two cannot travel in one package, whatever this program costs (nothing).
+Without it the program works and skips the template accessibility test. Installed from
+source, `pip` installs it along with the other packages: there the two meet on the user's
+own machine, and nothing is being redistributed.
 
 ### From source (for people who develop the program)
 
-A copy of the repository plus Python 3.9 or newer — described below. Installed this way the
+A copy of the repository plus Python 3.12 or newer — described below. Installed this way the
 program updates itself (`git pull`, after you agree); installed from a package, by
 downloading the new installer.
 
@@ -96,7 +98,7 @@ You can also double-click **`GyraCore Primer Design.bat`**. A desktop shortcut w
 the icon is created by `Create desktop shortcut.bat`.
 
 **The program does not need administrator rights.** All you need is Python for
-Windows (python.org, 3.9 or newer); the program installs the rest itself on the
+Windows (python.org, 3.12 or newer); the program installs the rest itself on the
 **Environment** page:
 
 1. **Python packages** (customtkinter, primer3-py, biopython, numpy, openpyxl,
@@ -159,7 +161,7 @@ button:
   “Data and databases” page.
 
 What is checked:
-- Python ≥ 3.9 and tkinter,
+- Python ≥ 3.12 and tkinter,
 - packages: customtkinter, Pillow (with ImageTk), primer3-py, biopython, numpy,
   openpyxl, ViennaRNA, and on Windows also truststore and certifi (HTTPS certificates),
 - BLAST+: `blastn`, `makeblastdb`, `blastdbcmd`,

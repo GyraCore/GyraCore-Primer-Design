@@ -2437,38 +2437,20 @@ def _handbook_intro(pl: str, en: str) -> str:
 
 
 def _handbook_code(tool: str) -> str:
-    """The chapter's code — the source itself in the Polish version, a list of
-    places in the code in the English one.
+    """The chapter's code — the source itself, in both language versions.
 
-    The code is written in English (the names, the comments, the docstrings),
-    but the messages the program produces are kept in its base language, Polish:
-    they are the keys of the translation table (``i18n``) and the values stored
-    in the result files (e.g. ``"not_checked:sieć"``), so they cannot be
-    translated without changing what the program stores. Printing the source in
-    the English version would therefore put Polish sentences into an English
-    document. Instead it gives what is language-neutral and just as useful: the
-    function name, the file and the line numbers — anyone can find the same
-    place in the sources with them.
+    The excerpts are quoted source, not prose: a reader who wants to check how
+    something is computed needs the code as it stands, whichever language they
+    read the document in. The code is written in English (the names, the
+    comments, the docstrings); what stays Polish inside it are the messages the
+    program produces, because they are the keys of the translation table and the
+    values written into the result files (e.g. ``"not_checked:sieć"``) - they
+    cannot be translated without changing what the program stores.
     """
     from gyracore_primer import audit
-    rows = audit.excerpts(tool, None)
-    if not rows:
+    if not audit.excerpts(tool, None):
         return ""
-    if i18n.LANG != "en":
-        return _audit_code(tool, None)
-    body = "".join(f'<tr><td class="mono">{esc(r["name"])}</td>'
-                   f'<td class="mono">{esc(r["file"])}</td>'
-                   f'<td class="mono">{r["line"]}–{r["line"] + r["lines"] - 1}</td></tr>'
-                   for r in rows)
-    return (f'<h2>The code that computes it</h2>'
-            f'<div class="sub">The code is written in English, but the messages the '
-            f'program produces stay in its base language, Polish — they are the keys of '
-            f'the translation table — so the source is not reproduced in the English '
-            f'version. These are the functions that do the work, with the file and line '
-            f'numbers: the same places in the repository, under GPL-3.0-or-later. Switch '
-            f'to PL above to read the code here.</div>'
-            f'<div class="tbl"><table><thead><tr><th>Function</th><th>File</th>'
-            f'<th>Lines</th></tr></thead><tbody>{body}</tbody></table></div>')
+    return _audit_code(tool, None)
 
 
 def _handbook_limits_chapter() -> str:
