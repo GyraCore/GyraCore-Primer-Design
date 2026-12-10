@@ -263,8 +263,10 @@ def run_checks(cfg: dict, info: PlatformInfo) -> List[Check]:
             if not FROZEN:
                 fix = Fix("pip", [pipname])
             elif mod == "RNA":
-                # paczka .exe / AppImage nie niesie ViennaRNA: jej licencja zabrania
-                # redistribution for a fee, so it does not go into the program's package
+                # The .exe / AppImage do not carry ViennaRNA: its licence forbids
+                # redistributing it for a fee, while the GPL grants every recipient
+                # the right to pass this program on for a fee - the two cannot be in
+                # one package. Installed from source, the user installs it themselves.
                 fix = Fix("info", hint="ViennaRNA nie wchodzi do wersji instalowanej "
                                        "z paczki — program liczy bez niej i pomija test "
                                        "dostępności matrycy. Żeby go mieć, uruchom program "
@@ -274,7 +276,7 @@ def run_checks(cfg: dict, info: PlatformInfo) -> List[Check]:
                                        "programu — brak któregoś znaczy uszkodzoną "
                                        "instalację. Zainstaluj program jeszcze raz.")
         checks.append(Check(f"py:{pipname}", "Python", f"{pipname} — {desc}", ok, required,
-                            ver if ok else "brak", fix))
+                            ver if ok else (ver or "brak"), fix))
 
     if pip_missing:
         try:

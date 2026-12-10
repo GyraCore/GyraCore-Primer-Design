@@ -57,10 +57,12 @@ the old one leaving everything in place.
 The specificity check needs BLAST+ (NCBI) — the program downloads it for you on the
 “Environment” page, also without administrator rights.
 
-The ready-made packages do not contain ViennaRNA (its license does not allow
-redistribution for a fee, so it is left out of the package): the program works without it
-and skips the template accessibility test. Installed from source, `pip` installs it
-along with the other packages.
+The ready-made packages do not contain ViennaRNA. Its license forbids redistributing it
+for a fee, while the GPL gives everyone who receives this program the right to pass it on
+for a fee — so the two cannot travel in one package, whatever this program costs (nothing).
+Without it the program works and skips the template accessibility test. Installed from
+source, `pip` installs it along with the other packages: there the two meet on the user's
+own machine, and nothing is being redistributed.
 
 ### From source (for people who develop the program)
 

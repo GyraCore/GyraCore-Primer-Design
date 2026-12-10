@@ -359,6 +359,28 @@ def test_the_user_data_does_not_lie_among_the_program_files(monkeypatch):
         importlib.reload(P)
 
 
+def test_the_packaged_program_carries_the_primer3_parameters():
+    """primer3-py is not just its compiled extension.
+
+    libprimer3 reads its thermodynamic parameters from data files that ship
+    inside the package (primer3/src/libprimer3/primer3_config). PyInstaller does
+    not take them unless it is told to, and without them the C library longjmps
+    out of its error handler while primer3 is being imported: the process dies
+    with a segmentation fault, and the program then reports primer3-py as
+    missing in a package that contains it. That is what 4.7.x did.
+    """
+    spec = open(os.path.join(BASE, "packaging", "gyracore_primer.spec"),
+                encoding="utf-8").read()
+    assert 'collect_data_files("primer3")' in spec, \
+        "the spec does not collect the primer3 data files"
+
+    import primer3
+    cfg = os.path.join(os.path.dirname(primer3.__file__),
+                       "src", "libprimer3", "primer3_config")
+    assert os.path.isdir(cfg), f"primer3 has no parameters in {cfg}"
+    assert len(os.listdir(cfg)) > 10, "the primer3 parameters look incomplete"
+
+
 @pytest.mark.parametrize("name", ["packaging/gyracore_primer.spec",
                                   "packaging/installer.iss",
                                   "packaging/build_windows.ps1",

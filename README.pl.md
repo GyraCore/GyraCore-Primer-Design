@@ -58,10 +58,13 @@ wersja instaluje się na starej i wszystko zastaje na miejscu.
 Do kontroli specyficzności potrzebny jest BLAST+ (NCBI) — program pobierze go
 sam na stronie „Środowisko”, też bez praw administratora.
 
-W gotowych paczkach nie ma ViennaRNA (jej licencja nie pozwala rozpowszechniać jej
-za opłatą, więc nie wkładamy jej do paczki): program działa bez niej i pomija test
-dostępności matrycy. Przy instalacji z kodu źródłowego `pip` instaluje ją razem
-z pozostałymi pakietami.
+W gotowych paczkach nie ma ViennaRNA. Jej licencja zabrania rozpowszechniania jej
+za opłatą, a GPL daje każdemu, kto dostanie ten program, prawo przekazać go dalej
+za opłatą — jedno z drugim nie może jechać w tej samej paczce, niezależnie od tego,
+ile kosztuje ten program (nic). Bez niej program działa i pomija test dostępności
+matrycy. Przy instalacji z kodu źródłowego `pip` instaluje ją razem z pozostałymi
+pakietami: tam obie rzeczy spotykają się na komputerze użytkownika i nic nie jest
+rozpowszechniane.
 
 ### Z kodu źródłowego (dla rozwijających program)
 
