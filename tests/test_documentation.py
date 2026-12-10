@@ -107,16 +107,17 @@ def test_after_switching_to_english_there_is_not_one_polish_word():
     We look at the text the reader sees, so we skip <script> and <style> (that is
     the page's code, not its content).
 
-    This covers the code excerpts as well: the code is written in English, but the
-    messages the program produces stay in its base language, Polish (they are the
-    keys of the translation table, e.g. "not_checked:sieć"), so in the English
-    version we do not show the code — instead there is a list of functions with
-    the file and the line numbers. The test looks at the WHOLE English pane, the
-    code and the tables included, and may skip nothing.
+    The code excerpts are left out of the check, and only those: they are quoted
+    source, not text written for the reader. The code is in English, but the
+    messages the program produces stay Polish inside it, because they are the keys
+    of the translation table and the values stored in the result files. Quoted
+    source is not translated - the reader needs it as it stands. Everything the
+    document says in its own voice, tables included, has to be English.
     """
     import re
 
-    visible = re.sub(r"<(script|style)\b.*?</\1>", " ", _panel_en(), flags=re.S | re.I)
+    visible = re.sub(r"<pre class=\"code\">.*?</pre>", " ", _panel_en(), flags=re.S | re.I)
+    visible = re.sub(r"<(script|style)\b.*?</\1>", " ", visible, flags=re.S | re.I)
     text_ = re.sub(r"<[^>]+>", " ", visible)
     polish = re.findall(r"[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]", text_)
     assert not polish, (
@@ -126,7 +127,14 @@ def test_after_switching_to_english_there_is_not_one_polish_word():
 
 
 def test_worded_values_are_translated():
-    """The "strict" profile must not stay a Polish word in the English table."""
-    pane = _panel_en()
+    """The "strict" profile must not stay a Polish word in the English table.
+
+    The code excerpts are left out, as in the test above: `"restrykcyjny"` is the
+    value the program really passes around, and a quoted source that said
+    anything else would be a lie.
+    """
+    import re
+
+    pane = re.sub(r'<pre class="code">.*?</pre>', " ", _panel_en(), flags=re.S | re.I)
     assert "restrykcyjny" not in pane
     assert "strict" in pane

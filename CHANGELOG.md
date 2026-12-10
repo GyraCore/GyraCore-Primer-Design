@@ -4,6 +4,37 @@ Numeracja wersji: `MAJOR.MINOR.PATCH` (zmiana metodyki / nowe funkcje / poprawki
 Numer wersji jest w `gyracore_primer/version.py`; widać go w programie, w raportach HTML
 oraz w pliku `primers.json` każdego wyniku.
 
+## 4.8.0 — 2026-12-10
+**Program wymaga Pythona 3.12 lub nowszego; paczki budują się na 3.13.**
+
+Deklaracja „3.9 lub nowszy" nie była prawdziwa: wersje bibliotek przypięte
+w `requirements-lock.txt`, czyli te, którymi budują się wydania, wymagają
+nowszego Pythona — numpy 2.5 wymaga 3.12, pillow 13 wymaga 3.11, biopython 1.88
+wymaga 3.10. Instalacja z tego pliku na 3.9 nie mogła się udać.
+
+Próg podniesiony do **3.12** w `pyproject.toml`, w obu plikach README i w
+kontroli środowiska w samym programie — strona „Środowisko" sprawdza teraz 3.12.
+Znaczniki `python_version >= "3.10"` przy `truststore` zniknęły jako zbędne.
+
+Instalator Windows i AppImage budują się od tego wydania na **Pythonie 3.13**,
+czyli to on jest zapakowany w obu plikach. Próg 3.12 dotyczy uruchamiania
+z kodu źródłowego; kto pobiera gotową paczkę, nie potrzebuje Pythona wcale.
+
+Testy chodzą na **3.12 i 3.13**.
+
+**Fragmenty kodu wróciły do Dokumentacji po angielsku.** W 4.6.11 zostały z niej
+wycięte, bo w kodzie zostają polskie napisy — te, które program pokazuje
+użytkownikowi, a które są jednocześnie kluczami słownika tłumaczeń. Zamiast
+kodu był spis funkcji z plikiem i numerami wierszy, co osobie sprawdzającej
+rachunek nie wystarcza. Kod jest cytatem ze źródła, nie tekstem pisanym do
+czytelnika, więc wraca w obu wersjach językowych w całości (91 fragmentów
+w każdej). Zasada „po angielsku nic po polsku" nadal obowiązuje wszystko, co
+dokument mówi od siebie — pilnują tego testy, które teraz pomijają wyłącznie
+bloki z kodem.
+
+Paczka dla recenzenta (`audit_html`) miała pełny kod przez cały czas — tamtej
+zmiana z 4.6.11 nie dotyczyła.
+
 ## 4.7.3 — 2026-12-10
 Budowanie wydania tworzy teraz **szkic**, wgrywa do niego pliki i dopiero potem
 go publikuje. Przy włączonej opcji „release immutability" GitHub przyjmuje pliki

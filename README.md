@@ -64,7 +64,7 @@ along with the other packages.
 
 ### From source (for people who develop the program)
 
-A copy of the repository plus Python 3.9 or newer — described below. Installed this way the
+A copy of the repository plus Python 3.12 or newer — described below. Installed this way the
 program updates itself (`git pull`, after you agree); installed from a package, by
 downloading the new installer.
 
@@ -96,7 +96,7 @@ You can also double-click **`GyraCore Primer Design.bat`**. A desktop shortcut w
 the icon is created by `Create desktop shortcut.bat`.
 
 **The program does not need administrator rights.** All you need is Python for
-Windows (python.org, 3.9 or newer); the program installs the rest itself on the
+Windows (python.org, 3.12 or newer); the program installs the rest itself on the
 **Environment** page:
 
 1. **Python packages** (customtkinter, primer3-py, biopython, numpy, openpyxl,
@@ -159,7 +159,7 @@ button:
   “Data and databases” page.
 
 What is checked:
-- Python ≥ 3.9 and tkinter,
+- Python ≥ 3.12 and tkinter,
 - packages: customtkinter, Pillow (with ImageTk), primer3-py, biopython, numpy,
   openpyxl, ViennaRNA, and on Windows also truststore and certifi (HTTPS certificates),
 - BLAST+: `blastn`, `makeblastdb`, `blastdbcmd`,

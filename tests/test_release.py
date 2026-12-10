@@ -95,10 +95,7 @@ def test_the_lock_covers_every_ordinary_dependency():
 
 
 def test_pyproject_matches_requirements():
-    try:
-        import tomllib
-    except ModuleNotFoundError:                               # Python 3.9/3.10
-        pytest.skip("tomllib dopiero od Pythona 3.11")
+    import tomllib
     with open(os.path.join(BASE, "pyproject.toml"), "rb") as fh:
         cfg = tomllib.load(fh)
     deps = {re.split(r"[<>=!~;\s]", d)[0].lower() for d in cfg["project"]["dependencies"]}
