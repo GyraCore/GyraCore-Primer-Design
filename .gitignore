@@ -1,0 +1,20 @@
+# the environment and the local data (large, built in place)
+# the leading slash is necessary: "data/" without it matches at EVERY level,
+# so it also cut the gyracore_primer/data/ subpackage out of the repository
+.venv/
+/data/
+/results/
+# the names from before 1.18.0 (moved when the program starts)
+/dane/
+/wyniki/
+/results*/
+__pycache__/
+*.pyc
+*.part
+*.zip
+chk_summary.json
+# the scroll measurement (GYRACORE_SCROLL_DEBUG=1)
+/scroll-debug.log
+# building the packages (PyInstaller, the installer, the AppImage)
+/build/
+/dist/

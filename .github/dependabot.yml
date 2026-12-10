@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Dependabot opens a pull request when a dependency has a newer version. It
+# never pushes to main by itself - the ruleset on main sees to that - so every
+# bump is reviewed and merged by hand, with the test workflow run on it.
+#
+# "github-actions" matters as much as "pip" here: the actions in the workflows
+# are pinned to commit SHAs, and without this file those SHAs would stay frozen
+# for ever, security fixes included.
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      python-packages:
+        patterns: ["*"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      actions:
+        patterns: ["*"]

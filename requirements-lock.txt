@@ -1,0 +1,20 @@
+# Dokładne wersje, na których program był sprawdzony (176 testów, benchmark).
+#
+# Po co osobny plik: requirements.txt dopuszcza nowsze wersje, bo tak jest wygodniej
+# instalować. Ale Tm, struktury i specyficzność liczą primer3-py, ViennaRNA i BLAST+ —
+# ich zmiana potrafi przesunąć wynik. Gdy liczby mają się zgadzać co do cyfry
+# (publikacja, powtórzenie benchmarku, zgłoszenie błędu), instaluj z tego pliku:
+#
+#     python -m pip install -r requirements-lock.txt
+#
+# Wersje narzędzi, które naprawdę policzyły dany wynik, zapisują się w primers.json
+# w polu "toolchain" — tam widać też wersję BLAST+, której pip nie instaluje.
+primer3-py==2.4.0
+biopython==1.88
+numpy==2.5.5
+openpyxl==3.1.5
+customtkinter==6.0.0
+pillow==13.0.0
+ViennaRNA==2.8.0
+truststore==0.10.4; sys_platform == "win32" and python_version >= "3.10"
+certifi==2026.10.18; sys_platform == "win32"

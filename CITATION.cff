@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "GyraCore Primer Design"
+abstract: >-
+  Free RT-qPCR primer and probe design: transcript-variant-aware strategies
+  (pan-isoform and main variant with exon–exon junction primers), local
+  Primer-BLAST-style specificity, gDNA and SNP checks, predicted melt curves,
+  multiplex compatibility, MIQE table and data provenance.
+type: software
+authors:
+  - name: "GyraCore"
+repository-code: "https://github.com/GyraCore/GyraCore-Primer-Design"
+license: GPL-3.0-or-later
+version: "4.7.0"
+date-released: "2026-12-10"
+keywords:
+  - RT-qPCR
+  - primer design
+  - qPCR
+  - MIQE
+  - bioinformatics

@@ -1,0 +1,76 @@
+GyraCore Primer Design
+Copyright (C) 2026 GyraCore
+
+This program is free software: you may use, study, change and redistribute it
+under the terms of the GNU General Public License, version 3 or (at your
+option) any later version. See the file LICENSE. A changed version must be
+distributed under the same license, with its source code.
+
+ADDITIONAL TERM UNDER GPL-3.0 SECTION 7(e)
+------------------------------------------
+Permission is NOT granted to use the trade names, trademarks, service marks or
+logos of GyraCore. This covers:
+
+  * the name "GyraCore" and every program name that begins with it
+    (for example "GyraCore Primer Design"), including shortened or differently
+    spelled forms;
+  * the GyraCore logo and the logo of every program in the family, including
+    the files assets/primer_design_icon.* in this repository, and the look of
+    those marks.
+
+The logo and icon files are NOT covered by the GPL. They are shipped with the
+program only so that unchanged copies carry their own mark.
+
+If you distribute a changed version, you must first remove the GyraCore marks:
+give the program another name, change the window title, the report heading and
+the names of the executables, and replace the icons in assets/ with your own.
+Everything else the GPL allows stays allowed — the code is yours to change and
+pass on.
+
+Saying truthfully what your version is based on ("based on GyraCore Primer
+Design, (C) GyraCore, GPL-3.0-or-later") is allowed and required by the GPL's
+notice rules; it is not use of the marks in the sense above.
+
+The full policy, with examples of what is allowed without asking, is in
+docs/TRADEMARKS.md (Polish: docs/TRADEMARKS.pl.md).
+
+The source code of this program is distributed together with it and is available
+in its repository; see CITATION.cff and README.md for the address.
+
+--------------------------------------------------------------------------
+GyraCore Primer Design
+Copyright (C) 2026 GyraCore
+
+Program jest wolnym oprogramowaniem: wolno go używać, badać, zmieniać
+i rozpowszechniać na warunkach licencji GNU General Public License w wersji 3
+lub dowolnej późniejszej (plik LICENSE). Zmienioną wersję rozpowszechnia się
+na tej samej licencji, razem z kodem źródłowym.
+
+WARUNEK DODATKOWY NA PODSTAWIE PUNKTU 7(e) LICENCJI GPL-3.0
+-----------------------------------------------------------
+Licencja NIE udziela praw do nazw handlowych, znaków towarowych, znaków usługowych
+ani logo GyraCore. Dotyczy to:
+
+  * nazwy „GyraCore” i każdej nazwy programu, która się od niej zaczyna
+    (np. „GyraCore Primer Design”), także w skróconej lub innej pisowni;
+  * logo GyraCore oraz logo każdego programu z tej rodziny, w tym plików
+    assets/primer_design_icon.* w tym repozytorium, a także wyglądu tych znaków.
+
+Pliki logo i ikon NIE są objęte licencją GPL. Są dołączone do programu tylko po
+to, żeby niezmienione kopie miały swój znak.
+
+Rozpowszechniając zmienioną wersję, najpierw usuń znaki GyraCore: nadaj
+programowi inną nazwę, zmień tytuł okna, nagłówek raportów i nazwy plików
+uruchamialnych, a ikony w assets/ zastąp własnymi. Wszystko, na co pozwala GPL,
+pozostaje dozwolone — kod jest do zmieniania i przekazywania dalej.
+
+Zgodne z prawdą podanie, na czym oparta jest Twoja wersja („oparty na GyraCore
+Primer Design, © GyraCore, GPL-3.0-or-later”), jest dozwolone i wymagane przez
+zasady informowania z licencji GPL; nie jest używaniem znaków w powyższym
+znaczeniu.
+
+Pełne zasady, z przykładami tego, co wolno bez pytania, są w pliku
+docs/TRADEMARKS.pl.md (po angielsku: docs/TRADEMARKS.md).
+
+Kod źródłowy programu jest rozpowszechniany razem z nim i dostępny w jego
+repozytorium — adres podają pliki CITATION.cff i README.md.

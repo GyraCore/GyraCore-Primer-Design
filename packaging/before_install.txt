@@ -1,0 +1,23 @@
+GyraCore Primer Design — zanim zainstalujesz
+
+Program projektuje startery i sondy do RT-qPCR oraz innych metod PCR. Wyniki są
+PROPOZYCJĄ DO SPRAWDZENIA w laboratorium, a nie gwarancją, że oligonukleotyd
+zadziała. Program służy wyłącznie do badań — nie jest wyrobem medycznym ani
+narzędziem diagnostycznym.
+
+Co warto wiedzieć:
+
+ * Instalacja nie wymaga praw administratora i nie zmienia niczego w systemie
+   poza folderem programu i skrótami.
+ * Program działa lokalnie. Nie ma konta użytkownika, nie wysyła statystyk ani
+   Twoich sekwencji. Z internetu korzysta tylko wtedy, gdy pobierasz dane
+   organizmu, sprawdzasz warianty SNP albo szukasz aktualizacji.
+ * Projekty, wyniki i pobrane dane trafiają do folderu użytkownika
+   (%LOCALAPPDATA%\GyraCore Primer Design); odinstalowanie programu ich nie kasuje.
+ * Do kontroli specyficzności potrzebny jest BLAST+ (NCBI). Program pobierze go
+   sam na stronie „Środowisko”, też bez praw administratora.
+ * Program jest wolnym oprogramowaniem na licencji GNU GPL v3 lub późniejszej.
+   Nazwa i logo GyraCore nie są objęte tą licencją (plik NOTICE).
+
+Pełne wyłączenie odpowiedzialności i politykę prywatności zobaczysz w programie
+(stopka okna) oraz w folderze docs.
