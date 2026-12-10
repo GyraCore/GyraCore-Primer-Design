@@ -38,6 +38,19 @@ jobs:
         run: python packaging/collect_licenses.py
       - name: The program in one folder
         run: python -m PyInstaller packaging/gyracore_primer.spec --noconfirm
+      # What PyInstaller could not see is only visible in the built program, and
+      # twice it reached the user: see gyracore_primer/system/selftest.py. The
+      # built .exe checks itself here, before anything is packed for download.
+      - name: Does the built program carry everything
+        shell: pwsh
+        run: |
+          # the .exe is windowed, so PowerShell neither waits for it nor sees
+          # what it prints: Start-Process -Wait gives the exit code, the file
+          # gives the report
+          $p = Start-Process -FilePath "dist\GyraCorePrimerDesign\GyraCorePrimerDesign.exe" `
+                             -ArgumentList "--self-test","selftest.txt" -Wait -PassThru
+          if (Test-Path selftest.txt) { Get-Content selftest.txt }
+          if ($p.ExitCode -ne 0) { throw "the built program is missing something" }
       - name: Installer wizard
         shell: pwsh
         run: |
@@ -62,6 +75,11 @@ jobs:
           sudo apt-get install -y python3-tk libfuse2
       - name: Build the AppImage
         run: bash packaging/build_linux.sh
+      # The same check on the Linux build, from the collected folder: the
+      # AppImage itself needs FUSE, the folder does not.
+      - name: Does the built program carry everything
+        run: |
+          build/AppDir/usr/bin/GyraCorePrimerDesign --self-test
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
         with:
           name: linux-appimage

@@ -39,7 +39,9 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
-          python -m pip install pytest ruff
+          # pyinstaller: one test asks it which primer3 submodules it would
+          # collect - that is the guard against shipping a package without them
+          python -m pip install pytest ruff pyinstaller
       - name: Tests
         run: python -m pytest tests -q
       - name: Errors and undefined names
