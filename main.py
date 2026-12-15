@@ -15,6 +15,11 @@ downloads what is missing itself, without administrator rights.
 import sys
 
 if __name__ == "__main__":
+    # The optional packages the user added themselves (the copy installed from a
+    # package has its own Python and no pip, so they live in the user's folder).
+    # This has to happen before anything imports them - see system/pypkg.py.
+    from gyracore_primer.system import pypkg
+    pypkg.enable()
     if "--self-test" in sys.argv:
         # Checks that the built package carries everything the program computes
         # with, and opens no window - the release build runs this on what it has

@@ -88,9 +88,10 @@ W gotowych paczkach nie ma ViennaRNA. Jej licencja zabrania rozpowszechniania je
 za opłatą, a GPL daje każdemu, kto dostanie ten program, prawo przekazać go dalej
 za opłatą — jedno z drugim nie może jechać w tej samej paczce, niezależnie od tego,
 ile kosztuje ten program (nic). Bez niej program działa i pomija test dostępności
-matrycy. Przy instalacji z kodu źródłowego `pip` instaluje ją razem z pozostałymi
-pakietami: tam obie rzeczy spotykają się na komputerze użytkownika i nic nie jest
-rozpowszechniane.
+matrycy. Na stronie „Środowisko” jest przycisk, który pobierze ją z PyPI do folderu
+użytkownika (bez uprawnień administratora), a przy instalacji z kodu źródłowego `pip`
+instaluje ją razem z pozostałymi pakietami. W obu przypadkach obie rzeczy spotykają się
+na komputerze użytkownika i nic nie jest rozpowszechniane.
 
 ### Z kodu źródłowego (dla rozwijających program)
 

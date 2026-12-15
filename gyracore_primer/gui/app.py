@@ -13173,6 +13173,13 @@ class GyraCorePrimerApp(ctk.CTk):
                                  justify="left", wraplength=300)).pack(fill="x")
             fitwrap(ctk.CTkLabel(tx, text=c.detail, font=_font(11), text_color=MUTED, anchor="w",
                                  justify="left", wraplength=300)).pack(fill="x")
+            # A row with a button also has something to explain (why ViennaRNA is not
+            # in the package, for instance). The explanation goes under the entry,
+            # because the right-hand side is taken by the button.
+            if not c.ok and c.fix and c.fix.hint and c.fix.kind in ("pip", "apt", "wheel"):
+                fitwrap(ctk.CTkLabel(tx, text=tr(c.fix.hint), font=_font(11),
+                                     text_color=MUTED, anchor="w", justify="left",
+                                     wraplength=300)).pack(fill="x", pady=(2, 0))
             # one width for every button in these rows and a fixed
             # gap: two buttons side by side must not touch or differ
             # in size (the first one packed lands at the right edge)
@@ -13187,7 +13194,7 @@ class GyraCorePrimerApp(ctk.CTk):
                     primary_button(row, "Pobierz BLAST+",
                                    lambda f=c.fix: self.install([f]), width=W).pack(
                         side="right")
-                elif c.fix.kind in ("pip", "apt"):
+                elif c.fix.kind in ("pip", "apt", "wheel"):
                     ghost_button(row, "Zainstaluj", lambda f=c.fix: self.install([f]),
                                  width=W).pack(side="right", padx=(BTN_GAP, 12))
                     if not c.required:
@@ -13208,7 +13215,7 @@ class GyraCorePrimerApp(ctk.CTk):
                     ghost_button(row, "Ustaw", lambda: self.show("data"), width=W).pack(
                         side="right", padx=(BTN_GAP, 12))
                 else:
-                    ctk.CTkLabel(row, text=c.fix.hint, font=_font(11), text_color=MUTED,
+                    ctk.CTkLabel(row, text=tr(c.fix.hint), font=_font(11), text_color=MUTED,
                                  wraplength=260, justify="right").pack(side="right", padx=10)
         base = lambda c: c.key.split(":", 1)[-1]               # noqa: E731
         blk = self._blocking()
@@ -13278,7 +13285,7 @@ class GyraCorePrimerApp(ctk.CTk):
         right there.
         """
         fixes = [c.fix for c in self.checks
-                 if not c.ok and c.fix and c.fix.kind in ("pip", "apt", "blast")
+                 if not c.ok and c.fix and c.fix.kind in ("pip", "apt", "wheel", "blast")
                  and (c.required or self._env_bulk.get(c.key, False))]
         if not fixes:
             missing_data = [c for c in self.checks if not c.ok and c.required]
@@ -13303,6 +13310,12 @@ class GyraCorePrimerApp(ctk.CTk):
             pk = sorted({p for f in fixes if f.kind in kinds for p in f.packages})
             if pk:
                 txt.append(f"{label}: " + " ".join(pk))
+        wheels = sorted({p for f in fixes if f.kind == "wheel" for p in f.packages})
+        if wheels:
+            txt.append(L("%s z PyPI do folderu użytkownika — bez uprawnień administratora"
+                         % " ".join(wheels),
+                         "%s from PyPI into the user's folder — no administrator rights "
+                         "needed" % " ".join(wheels)))
         if any(f.kind == "blast" for f in fixes):
             txt.append(L("BLAST+ z serwera NCBI (ok. 150–300 MB) do folderu użytkownika — "
                          "bez uprawnień administratora",

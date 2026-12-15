@@ -104,7 +104,36 @@ class LocalBridge:
             ok = env.apt_install(apt, password, on_log) and ok
         if pip:
             ok = env.pip_install(pip, on_log) and ok
+        wheels = sorted({p for f in fixes if f.kind == "wheel" for p in f.packages})
+        for name in wheels:
+            ok = install_wheel(name, on_log) and ok
         return ok
+
+
+def install_wheel(name: str, on_log) -> bool:
+    """An optional Python package into the user's own folder, with no pip.
+
+    The copy installed from a package carries its own Python and no pip, so this
+    is the only way it can take an optional package - see system/pypkg.py.
+    """
+    from gyracore_primer.system import pypkg
+    last = [None]
+
+    def say(text, frac):
+        # one line per visible step, not per piece of the file: the download
+        # reports after every chunk and the log would be a wall of one sentence
+        step = (text, None if frac is None else round(frac * 10))
+        if step != last[0]:
+            last[0] = step
+            on_log(text if frac is None else f"{text} {frac * 100:.0f}%")
+
+    try:
+        ver = pypkg.install(name, cb=say)
+    except Exception as e:                                   # noqa: BLE001
+        on_log(f"{name}: {type(e).__name__}: {e}")
+        return False
+    on_log(f"{name} {ver}: gotowe — zadziała po ponownym uruchomieniu programu")
+    return True
 
 
 def install_blast(on_log, on_blast_dir=None) -> bool:

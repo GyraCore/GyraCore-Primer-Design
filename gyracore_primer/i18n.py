@@ -300,6 +300,15 @@ EN = {
     "Python ≥ 3.12": "Python ≥ 3.12",
     "nie zainstalowano": "not installed",
     "Plik": "File",
+    "ViennaRNA nie jedzie w paczce programu (nie wolno jej rozpowszechniać "
+    "razem z nim), ale program pobierze ją dla Ciebie z PyPI do Twojego "
+    "folderu — bez uprawnień administratora. Bez niej program liczy wszystko "
+    "poza testem dostępności matrycy.":
+        "ViennaRNA does not travel inside the program's package (it may not be "
+        "distributed together with it), but the program will fetch it for you "
+        "from PyPI into your own folder - no administrator rights needed. "
+        "Without it the program computes everything but the template "
+        "accessibility test.",
     "Napraw w „Środowisku”": "Fix it in “Environment”",
     "Pobierz dane organizmu": "Download this organism's data",
     "brakuje BLAST+ — bez niego bazy nie da się zbudować":
