@@ -30,6 +30,8 @@ import shutil
 import socket
 import ssl
 import subprocess
+
+from gyracore_primer.system import proc
 import sys
 import tempfile
 from typing import Dict, List, Optional, Union
@@ -60,7 +62,7 @@ def export_windows_roots(path: str) -> int:
           "Cert:\\CurrentUser\\CA,Cert:\\LocalMachine\\CA -ErrorAction SilentlyContinue | "
           "ForEach-Object { [Convert]::ToBase64String($_.RawData) }")
     try:
-        out = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
+        out = proc.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
                              capture_output=True, text=True, timeout=60,
                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         for line in out.stdout.splitlines():
@@ -242,7 +244,7 @@ def fetch_chain(host: str = TEST_HOST, port: int = 443, timeout: float = 10.0) -
     exe = shutil.which("openssl")
     if exe:
         try:
-            out = subprocess.run([exe, "s_client", "-connect", f"{host}:{port}",
+            out = proc.run([exe, "s_client", "-connect", f"{host}:{port}",
                                   "-servername", host, "-showcerts"], input="",
                                  capture_output=True, text=True, timeout=timeout + 5,
                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))

@@ -29,6 +29,8 @@ import re
 import shutil
 import sqlite3
 import subprocess
+
+from gyracore_primer.system import proc
 from typing import List, Optional
 
 PROV_NAME = "data_provenance.json"
@@ -99,7 +101,7 @@ def blast_version() -> str:
     if not exe:
         return ""
     try:
-        out = subprocess.run([exe, "-version"], capture_output=True, text=True, timeout=30)
+        out = proc.run([exe, "-version"], capture_output=True, text=True, timeout=30)
         m = re.search(r"(\d+\.\d+\.\d+\+?)", out.stdout)
         return m.group(1) if m else out.stdout.strip().splitlines()[0]
     except (OSError, subprocess.SubprocessError, IndexError):

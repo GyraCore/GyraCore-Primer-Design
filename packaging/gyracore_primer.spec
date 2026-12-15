@@ -85,6 +85,13 @@ datas += collect_data_files("primer3")
 # thermoanalysis alone, the import of primer3.bindings then dies with
 # "No module named 'primer3.p3helpers'", and the program reports primer3-py as
 # too old - in a package that has the newest one.
+# The program's own .py files, as data. PyInstaller puts only compiled modules
+# in the package, and inspect.getsourcelines() needs the source: without it
+# audit.excerpts() returns nothing, so the Documentation and the reviewer pack
+# came out with no code at all - in both languages - while from the source tree
+# they were complete. Shipping the sources also suits a GPL program.
+datas += collect_data_files("gyracore_primer", include_py_files=True)
+
 primer3_hidden = collect_submodules("primer3")
 primer3_binaries = collect_dynamic_libs("primer3")
 

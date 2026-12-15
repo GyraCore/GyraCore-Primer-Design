@@ -22,6 +22,8 @@ transcriptome. Parsing needs no BLAST (so it also works in the window).
 import re
 import shutil
 import subprocess
+
+from gyracore_primer.system import proc
 from typing import Dict, List, Optional, Tuple
 
 MAX_LEN = 20000                          # nt w jednym regionie
@@ -141,7 +143,7 @@ def seq_aliases(db: str) -> Dict[str, str]:
     Ensembl the accession already is "1"."""
     out: Dict[str, str] = {}
     try:
-        r = subprocess.run(["blastdbcmd", "-db", db, "-entry", "all", "-outfmt", "%a\t%t"],
+        r = proc.run(["blastdbcmd", "-db", db, "-entry", "all", "-outfmt", "%a\t%t"],
                            capture_output=True, text=True, timeout=300)
     except (OSError, subprocess.TimeoutExpired):
         return out
@@ -177,7 +179,7 @@ def fetch_locus(db: str, seqid: str, start: int, end: int,
     if not shutil.which("blastdbcmd"):
         raise RuntimeError("brak programu blastdbcmd (ncbi-blast+)")
     acc = (aliases or {}).get(seqid.upper()) or seqid
-    r = subprocess.run(["blastdbcmd", "-db", db, "-entry", acc, "-range", f"{start}-{end}",
+    r = proc.run(["blastdbcmd", "-db", db, "-entry", acc, "-range", f"{start}-{end}",
                         "-outfmt", "%s"], capture_output=True, text=True, timeout=300)
     seq = re.sub(r"\s", "", r.stdout).upper()
     if r.returncode != 0 or not seq:

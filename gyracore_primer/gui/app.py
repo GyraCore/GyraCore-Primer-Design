@@ -15,7 +15,8 @@ import os
 import queue
 import re
 import shutil
-import subprocess
+
+from gyracore_primer.system import proc
 import sys
 import threading
 import time
@@ -3894,6 +3895,8 @@ class GyraCorePrimerApp(ctk.CTk):
         self.info = env.platform_info(self.cfg)
         self.bridge = bridge.make(self.info)
         self.checks = []
+        #: optional packages ticked to go in with "install everything missing"
+        self._env_bulk = {}
         self.cancel_event = threading.Event()
         self.busy = None                       # a description of the operation under way
         self.results = []                      # the list of gene dicts
@@ -5421,7 +5424,7 @@ class GyraCorePrimerApp(ctk.CTk):
             main = os.path.join(HERE, "main.py")
             if os.path.isfile(main):
                 args = [sys.executable, main]
-            subprocess.Popen(args, cwd=HERE, close_fds=True)
+            proc.popen(args, cwd=HERE, close_fds=True)
         except Exception as e:                                   # noqa: BLE001
             messagebox.showerror(APP_NAME, tr("Nie udało się uruchomić ponownie: ") + str(e))
             return
@@ -13061,6 +13064,20 @@ class GyraCorePrimerApp(ctk.CTk):
                 elif c.fix.kind in ("pip", "apt"):
                     ghost_button(row, "Zainstaluj", lambda f=c.fix: self.install([f]),
                                  width=W).pack(side="right", padx=(BTN_GAP, 12))
+                    if not c.required:
+                        # An optional package is not part of "install everything
+                        # missing" unless it is ticked here - otherwise "optional"
+                        # would mean nothing. Its own button above installs it on
+                        # its own. Ticking changes no layout, so no cover is needed.
+                        box = ctk.CTkCheckBox(
+                            row, text=tr("razem z resztą"), font=_font(11),
+                            fg_color=BRAND, hover_color=BRAND_H, text_color=MUTED,
+                            checkbox_width=18, checkbox_height=18, width=1)
+                        if self._env_bulk.get(c.key, False):
+                            box.select()
+                        box.configure(command=lambda k=c.key, b=box:
+                                      self._env_bulk.__setitem__(k, bool(b.get())))
+                        box.pack(side="right", padx=(BTN_GAP, 0))
                 elif c.fix.kind == "data":
                     ghost_button(row, "Ustaw", lambda: self.show("data"), width=W).pack(
                         side="right", padx=(BTN_GAP, 12))
@@ -13128,8 +13145,15 @@ class GyraCorePrimerApp(ctk.CTk):
         return ok
 
     def install_missing(self):
-        fixes = [c.fix for c in self.checks if not c.ok and c.fix and c.fix.kind in
-                 ("pip", "apt", "blast")]
+        """Everything the program needs - plus the optional packages that are ticked.
+
+        An optional package stays out of this unless its box on the row is ticked:
+        it is not needed for the program to compute, and it has a button of its own
+        right there.
+        """
+        fixes = [c.fix for c in self.checks
+                 if not c.ok and c.fix and c.fix.kind in ("pip", "apt", "blast")
+                 and (c.required or self._env_bulk.get(c.key, False))]
         if not fixes:
             missing_data = [c for c in self.checks if not c.ok and c.required]
             if missing_data:

@@ -24,7 +24,8 @@ import os
 import platform
 import re
 import shutil
-import subprocess
+
+from gyracore_primer.system import proc
 import sys
 import tarfile
 import time
@@ -114,17 +115,77 @@ def ensure_path(cfg: Optional[dict] = None) -> str:
     return d
 
 
-def version(d: str = "") -> str:
+#: the result of probe() per folder - running blastn on every check would be a
+#: subprocess each time the Environment page is drawn
+_PROBE: dict = {}
+
+
+def forget() -> None:
+    """Forgets what probe() found - call it after installing or pointing elsewhere."""
+    _PROBE.clear()
+
+
+def probe(d: str = "") -> Tuple[str, str]:
+    """Does BLAST+ in this folder actually RUN? Returns (version, the reason it does not).
+
+    The files being there is not the same as the programs working. NCBI builds
+    BLAST+ for Windows against the Microsoft C++ runtime, which Windows does not
+    have out of the box: blastn.exe then dies with a system dialog about a
+    missing MSVCP140.dll, while every file is in place. The program used to call
+    such an installation good, and only the first real search failed - with the
+    Environment page claiming everything was fine.
+    """
     d = d or find_dir()
     if not d:
-        return ""
+        return "", "nie ma folderu z BLAST+"
+    if d in _PROBE:
+        return _PROBE[d]
+    exe_path = os.path.join(d, exe("blastn"))
     try:
-        r = subprocess.run([os.path.join(d, exe("blastn")), "-version"],
-                           capture_output=True, text=True, timeout=30)
-        m = re.search(r"(\d+\.\d+\.\d+\+?)", r.stdout)
-        return m.group(1) if m else ""
-    except (OSError, subprocess.SubprocessError):
-        return ""
+        r = proc.run([exe_path, "-version"], capture_output=True, text=True, timeout=30)
+        out = (r.stdout or "") + (r.stderr or "")
+        m = re.search(r"(\d+\.\d+\.\d+\+?)", out)
+        if m:
+            res = (m.group(1), "")
+        elif _missing_runtime(out) or r.returncode in (-1073741515, 3221225781):
+            # 0xC0000135 / STATUS_DLL_NOT_FOUND - the usual Windows answer when
+            # the C++ runtime is absent
+            res = ("", _RUNTIME_HINT)
+        else:
+            res = ("", (out.strip().splitlines() or ["blastn nie odpowiedział"])[-1][:200])
+    except OSError as e:
+        res = ("", _RUNTIME_HINT if IS_WIN else f"nie da się uruchomić blastn: {e}")
+    except proc.TimeoutExpired:
+        res = ("", "blastn nie odpowiedział w 30 s")
+    _PROBE[d] = res
+    return res
+
+
+#: what Windows says when the Microsoft C++ runtime is not installed
+_RUNTIME_DLLS = ("msvcp140", "vcruntime140", "vcomp140")
+_RUNTIME_HINT = ("BLAST+ od NCBI wymaga pakietu Microsoft Visual C++ Redistributable "
+                 "(x64), którego nie ma w tym systemie — pobierz go ze strony Microsoftu: "
+                 "https://aka.ms/vs/17/release/vc_redist.x64.exe, potem kliknij "
+                 "„Sprawdź ponownie”")
+
+
+def _missing_runtime(text: str) -> bool:
+    low = (text or "").lower()
+    return any(dll in low for dll in _RUNTIME_DLLS)
+
+
+def version(d: str = "") -> str:
+    """The version of BLAST+ in this folder, or "" when it does not run."""
+    return probe(d)[0]
+
+
+def works(cfg: Optional[dict] = None) -> Tuple[bool, str]:
+    """(does BLAST+ work, why not). One source of truth for every caller."""
+    d = find_dir(cfg)
+    if not d:
+        return False, "nie ma folderu z BLAST+"
+    ver, why = probe(d)
+    return bool(ver), why
 
 
 def status(cfg: Optional[dict] = None) -> dict:

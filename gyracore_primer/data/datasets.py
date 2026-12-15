@@ -27,6 +27,8 @@ import re
 import shutil
 import sqlite3
 import subprocess
+
+from gyracore_primer.system import proc
 import time
 import urllib.request
 import zlib
@@ -888,7 +890,7 @@ def blast_db_info(db: str) -> Optional[dict]:
 
 def _blast_db_info(db: str) -> Optional[dict]:
     try:
-        r = subprocess.run(["blastdbcmd", "-db", db, "-info"], capture_output=True,
+        r = proc.run(["blastdbcmd", "-db", db, "-info"], capture_output=True,
                            text=True, timeout=60)
     except Exception:                                        # noqa: BLE001
         return None
@@ -913,7 +915,7 @@ def blast_db_has_seqids(db: str, probe: Optional[str] = None) -> bool:
 def _has_seqids(db: str) -> bool:
     # the first accession from the database — we read one line only and end blastdbcmd
     try:
-        p = subprocess.Popen(["blastdbcmd", "-db", db, "-entry", "all", "-outfmt", "%a"],
+        p = proc.popen(["blastdbcmd", "-db", db, "-entry", "all", "-outfmt", "%a"],
                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         first = (p.stdout.readline() or "").strip()
         p.kill()
@@ -930,6 +932,13 @@ def build_blast_db(fasta_gz: str, out_base: str, title: str, cb: Progress = None
     if not shutil.which("makeblastdb"):
         raise RuntimeError("Brak programu makeblastdb (sudo apt install ncbi-blast+)")
     os.makedirs(os.path.dirname(out_base) or ".", exist_ok=True)
+    # Every argument has to be a non-empty string: an empty one for -out or
+    # -title used to reach makeblastdb and come back as "BLAST options error",
+    # with nothing in the message saying which argument was wrong.
+    out_base = (out_base or "").strip()
+    if not out_base:
+        raise RuntimeError("makeblastdb: nie podano, gdzie zapisać bazę (pusta ścieżka)")
+    title = (title or "").strip() or os.path.basename(out_base)
     cmd = ["makeblastdb", "-in", "-", "-dbtype", "nucl", "-parse_seqids",
            "-title", title, "-out", out_base, "-max_file_sz", "2GB"]
     _say(cb, f"Buduję bazę BLAST {os.path.basename(out_base)} …", None)
@@ -939,7 +948,7 @@ def build_blast_db(fasta_gz: str, out_base: str, title: str, cb: Progress = None
     # "ValueError: flush of closed file".
     import tempfile
     errf = tempfile.TemporaryFile()
-    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=errf)
+    child = proc.popen(cmd, stdin=proc.PIPE, stdout=proc.DEVNULL, stderr=errf)
     total = os.path.getsize(fasta_gz) or 1
     broken = False
     try:
@@ -947,14 +956,14 @@ def build_blast_db(fasta_gz: str, out_base: str, title: str, cb: Progress = None
             src = gzip.GzipFile(fileobj=raw) if fasta_gz.endswith(".gz") else raw
             while True:
                 if cancel is not None and cancel.is_set():
-                    proc.kill()
-                    proc.wait()
+                    child.kill()
+                    child.wait()
                     raise CancelledError("przerwano budowę bazy BLAST")
                 chunk = src.read(1 << 22)
                 if not chunk:
                     break
                 try:
-                    proc.stdin.write(chunk)
+                    child.stdin.write(chunk)
                 except BrokenPipeError:          # makeblastdb finished earlier
                     broken = True
                     break
@@ -962,15 +971,19 @@ def build_blast_db(fasta_gz: str, out_base: str, title: str, cb: Progress = None
                      min(raw.tell() / total, 0.99))
     finally:
         try:
-            proc.stdin.close()
+            child.stdin.close()
         except (BrokenPipeError, OSError, ValueError):
             pass
-    rc = proc.wait()
+    rc = child.wait()
     errf.seek(0)
     err = errf.read().decode("utf-8", "replace")
     errf.close()
     if rc != 0 or broken:
-        raise RuntimeError("makeblastdb: " + (err.strip()[-300:] or f"kod wyjścia {rc}"))
+        # The command goes into the message: an options error says nothing about
+        # WHICH option, and without the command there is no way to tell from a
+        # user's screenshot.
+        raise RuntimeError("makeblastdb: " + (err.strip()[-300:] or f"kod wyjścia {rc}")
+                           + "\npolecenie: " + " ".join(cmd))
     _say(cb, f"Baza BLAST gotowa: {out_base}", 1.0)
     return out_base
 

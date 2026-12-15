@@ -4,6 +4,47 @@ Numeracja wersji: `MAJOR.MINOR.PATCH` (zmiana metodyki / nowe funkcje / poprawki
 Numer wersji jest w `gyracore_primer/version.py`; widać go w programie, w raportach HTML
 oraz w pliku `primers.json` każdego wyniku.
 
+## 4.8.3 — 2026-12-15
+**Cztery usterki wersji z instalatora — każda potwierdzona na zbudowanej paczce.**
+
+**Kod wrócił do Dokumentacji i do paczki dla recenzenta.** Obu dokumentom
+brakowało fragmentów kodu w obu językach, choć z kodu źródłowego powstawały
+kompletne. `inspect.getsourcelines()` potrzebuje plików `.py`, a paczka
+PyInstallera niesie wyłącznie skompilowane moduły — każdy fragment był po cichu
+pomijany. Zmierzone na paczce: **0 fragmentów przed poprawką, 6 po**. Przepis
+dołącza teraz pliki źródłowe, a samokontrola `--self-test` sprawdza ten punkt,
+więc paczka bez kodu nie wyjdzie z budowania. Przy okazji: GPL i tak zachęca,
+żeby kod jechał razem z programem.
+
+**Program nie miga już czarnymi okienkami.** Na 19 wywołań innych programów
+(BLAST+, git, powershell) tylko 2 ukrywały konsolę — reszta otwierała czarne
+okno na czas działania. Wszystkie idą teraz przez `system/proc.py`, który na
+Windows dokłada `CREATE_NO_WINDOW`.
+
+**„Środowisko" przestało kłamać, że BLAST+ działa.** Kontrola sprawdzała tylko,
+czy pliki istnieją, i nigdy nie próbowała ich uruchomić — stąd sprzeczność:
+„Środowisko" meldowało komplet, a „Dane i bazy" nie potrafiły nic policzyć.
+Teraz `blast.works()` uruchamia `blastn -version` i jest jednym źródłem prawdy
+dla wszystkich miejsc, które o to pytają.
+
+**Brakująca biblioteka Microsoftu nazwana po imieniu.** Binaria BLAST+ od NCBI
+wymagają pakietu Microsoft Visual C++ Redistributable, którego Windows nie ma
+domyślnie; bez niego `blastn.exe` ginie na brakującym `MSVCP140.dll`. Zamiast
+systemowego okienka o brakującym DLL-u program pisze, czego brakuje i skąd to
+wziąć.
+
+**Opcjonalne pakiety są wreszcie opcjonalne.** Przycisk „Zainstaluj wszystkie
+brakujące" zabierał też ViennaRNA i inne składniki opisane jako opcjonalne,
+mimo że napis „Brakuje: …" ich nie liczył. Teraz przy każdym z nich jest
+kwadrat „razem z resztą": odznaczony — przycisk zbiorczy go pomija, zaznaczony —
+instaluje razem z potrzebnymi. Własny przycisk „Zainstaluj" przy pozycji działa
+jak dotąd. Przy opcjonalnym brakującym pakiecie widać „nie zainstalowano"
+zamiast surowego `ModuleNotFoundError`.
+
+**`makeblastdb`: czytelniejszy błąd.** Pusta ścieżka docelowa jest odrzucana
+z własnym komunikatem, a do błędu dopisywane jest pełne polecenie — zgłoszenie
+„BLAST options error" nie dawało się zdiagnozować ze zrzutu ekranu.
+
 ## 4.8.2 — 2026-12-10
 **Zainstalowany program naprawdę widzi primer3-py — sprawdzone na zbudowanej paczce.**
 
