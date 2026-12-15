@@ -59,6 +59,19 @@ gotowy plik; ścieżka zapisu jest pod przyciskiem zamiast w okienku, które
 trzeba odklikać. Zmierzone na działającym oknie: trzy kliknięcia to jedno
 budowanie i trzy otwarcia.
 
+**Program startuje szybciej o ~1,4 s.** Zmierzone profilerem na zbudowanym
+oknie: strona „O programie" kosztowała **1,08 s** przy każdym uruchomieniu,
+mimo że nikt nie włącza programu po to, żeby ją przeczytać. Strony statyczne
+(regulamin, „O programie") powstają teraz pod spodem, już po pokazaniu okna —
+budowa okna zeszła z 4,10 s do 2,72 s. Kliknięcie w menu buduje taką stronę
+natychmiast, więc nic się nie zmienia poza czekaniem na starcie.
+
+**Certyfikaty Windows raz na tydzień, nie przy każdym starcie.** Eksport
+zaufanych certyfikatów pyta też PowerShell (tylko tak widać magazyny maszyny
+i zasad grupy), a uruchomienie PowerShella kosztuje sekundę–dwie czasu
+komputera. Lista zmienia się kilka razy w roku, więc program używa zapisanego
+pliku, dopóki nie ma tygodnia.
+
 **Pobrany plik da się sprawdzić.** Do każdego wydania dołączany jest
 `SHA256SUMS.txt` z sumami kontrolnymi `.exe` i `.AppImage`, a paczki dostają
 poświadczenie budowy GitHuba (`gh attestation verify <plik> --repo
@@ -68,6 +81,24 @@ ostrzeżenie SmartScreen o niezweryfikowanym autorze zostaje — ale pozwala
 każdemu potwierdzić, że pobrał dokładnie to, co zbudował publiczny proces, bez
 płacenia i bez ujawniania tożsamości. Opis sprawdzenia jest w notce wydania
 i w obu README.
+
+**„Dane i bazy" nie każą już szukać przycisku gdzie indziej.** Strona pisała,
+czego brakuje, i na tym kończyła. Teraz przy każdej brakującej pozycji jest
+przycisk, który ją pobiera: indeks sekwencji, baza RNA, baza genomowa. A jeśli
+czegoś nie da się zbudować, bo nie działa BLAST+, pozycja jest **czerwona** —
+także ta opcjonalna — pisze dlaczego i prowadzi do „Środowiska" zamiast
+udawać, że wystarczy kliknąć. To ten sam brak spójności, który pokazywał
+„Środowisko: komplet" obok „Dane i bazy: nie da się policzyć".
+
+**`makeblastdb` na Windows dostaje plik, nie potok.** Zgłoszenie „BLAST options
+error: Please provide a database name using -out" przy `-out` obecnym
+i niepustym. Sprawdzone na BLAST+ 2.12: ten komunikat pojawia się **wyłącznie**
+wtedy, gdy `-out` nie ma w poleceniu w ogóle — czyli coś między programem
+a `makeblastdb` gubiło argumenty. Jedyną różnicą między Twoim Windows a Linuksem
+było karmienie `makeblastdb` przez standardowe wejście, więc na Windows program
+rozpakowuje teraz FASTA do pliku obok bazy i podaje `-in <plik>`; plik znika po
+zbudowaniu, a miejsce na dysku jest sprawdzane wcześniej. Linux i macOS zostają
+przy potoku, który tam działa.
 
 **`makeblastdb`: czytelniejszy błąd.** Pusta ścieżka docelowa jest odrzucana
 z własnym komunikatem, a do błędu dopisywane jest pełne polecenie — zgłoszenie

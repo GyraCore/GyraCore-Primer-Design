@@ -299,6 +299,10 @@ EN = {
     "wszystko na miejscu": "all in place",
     "Python ≥ 3.12": "Python ≥ 3.12",
     "nie zainstalowano": "not installed",
+    "Napraw w „Środowisku”": "Fix it in “Environment”",
+    "Pobierz dane organizmu": "Download this organism's data",
+    "brakuje BLAST+ — bez niego bazy nie da się zbudować":
+        "BLAST+ is missing - without it the database cannot be built",
     "razem z resztą": "with the rest",
     "tkinter (okna)": "tkinter (windows)",
     "Lokalna baza sekwencji RefSeq": "Local RefSeq sequence database",

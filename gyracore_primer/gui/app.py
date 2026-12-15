@@ -3980,13 +3980,17 @@ class GyraCorePrimerApp(ctk.CTk):
             self._splash_step(0.04, "Uruchamiam…")
         except Exception:                                    # noqa: BLE001
             self._splash = None
-        self._build()
+        # The static pages (the terms, "About the program") are built under the page
+        # that is showing, once the window is up: "About the program" alone costs
+        # about a second of the start, and nobody starts the program to read it.
+        self._build(lazy=True)
         self.after(500, self._sb_poll)        # the menu: checking the cursor position
         self.show(self._start_page())
         self._ui_ready = True
         self._splash_step(0.55, "Sprawdzam środowisko…")
         self.after(80, self._poll)
         self.after(120, self._prerender)
+        self.after(600, self._build_pending_bg)   # the static pages, under the window
         self.after(300, lambda: self.refresh_checks(first=True))
         self.after(4000, self._update_at_start)       # after the window has loaded, in the background
         # finish deleting the projects whose files were locked at deletion time
@@ -11714,10 +11718,26 @@ class GyraCorePrimerApp(ctk.CTk):
         return [os.path.join(CONFIG_DIR, net.CA_NAME),
                 os.path.join(CONFIG_DIR, net.USER_CA_NAME)]
 
+    #: how long the certificates exported from Windows are good for
+    CA_FRESH_DAYS = 7
+
     def _export_ca(self):
+        """The trusted Windows certificates for the program, exported at most once
+        a week.
+
+        The export asks PowerShell as well (it is the only way to see the machine
+        and group-policy stores), and starting PowerShell costs a second or two of
+        the computer's time. Doing that at every start was paying it for a list
+        that changes a few times a year, so the file is reused while it is fresh.
+        """
         path = os.path.join(CONFIG_DIR, net.CA_NAME)
         try:
-            if net.export_windows_roots(path) and \
+            try:
+                age = time.time() - os.path.getmtime(path)
+                fresh = os.path.getsize(path) > 0 and age < self.CA_FRESH_DAYS * 86400
+            except OSError:
+                fresh = False
+            if (fresh or net.export_windows_roots(path)) and \
                     not net._INSTALLED["how"].startswith("truststore"):
                 net.install(self._ca_files())
         except Exception:                                    # noqa: BLE001
@@ -13921,13 +13941,45 @@ class GyraCorePrimerApp(ctk.CTk):
                 APP_NAME, ("Dane są gotowe.\n\n" if not missing else
                            "Operacja zakończona, ale czegoś brakuje.\n\n") + "\n".join(lines))
 
+    #: what each entry of "What is on the disk" is missing, and what fetches it
+    DS_FIX = {"index": ("Pobierz dane organizmu", False),
+              "rna_db": ("Pobierz i zbuduj bazę RNA", True),
+              "genome_db": ("Pobierz i zbuduj bazę genomową", True)}
+    DS_BTN_W = 230
+
+    def _ds_action(self, it):
+        """The button for an entry that is missing: its label and what it does.
+
+        The page used to only report what was not there. Everything it reports
+        can be fetched from here — and a BLAST database cannot be built at all
+        without working BLAST+, so that one leads to "Environment" instead.
+        """
+        label, needs_blast = self.DS_FIX.get(it["key"], ("", False))
+        if not label:
+            return "", None, ""
+        if needs_blast:
+            from gyracore_primer.system import blast
+            ok, why = blast.works(self.cfg)
+            if not ok:
+                return (tr("Napraw w „Środowisku”"), lambda: self.show("env"),
+                        why or tr("brakuje BLAST+ — bez niego bazy nie da się zbudować"))
+            return label, (lambda g=(it["key"] == "genome_db"):
+                           self._prepare_blast_only(g)), ""
+        if "egzonów" in it.get("detail", ""):
+            label = "Dodaj egzony (GFF)"
+        return label, lambda: self._prepare(
+            download=True, folder=self.cfg.get("local_folder") or self._default_data()), ""
+
     def _render_ds(self, res, rows, files, partial):
         for w in self.ds_box.winfo_children():
             w.destroy()
         for it in rows:
             r = ctk.CTkFrame(self.ds_box, fg_color=CARD2, corner_radius=10)
             r.pack(fill="x", pady=3)
-            state = "ok" if it["ok"] else ("error" if it["required"] else "warn")
+            label, action, blocked = ("", None, "") if it["ok"] else self._ds_action(it)
+            # red also for something optional that cannot be fetched at all: a gap the
+            # user can fill and one they cannot are not the same thing
+            state = "ok" if it["ok"] else ("error" if (it["required"] or blocked) else "warn")
             sym, col = {"ok": ("✓", OK), "warn": ("!", WARN), "error": ("✕", BAD)}[state]
             ctk.CTkLabel(r, text=sym, font=_font(16, "bold"), text_color=col, width=28).pack(
                 side="left", padx=(10, 4), pady=8)
@@ -13937,15 +13989,16 @@ class GyraCorePrimerApp(ctk.CTk):
                          font=_font(13, "bold"), text_color=INK, anchor="w").pack(fill="x")
             ctk.CTkLabel(tx, text=it["detail"], font=_font(12), text_color=MUTED,
                          anchor="w").pack(fill="x")
+            if blocked:
+                fitwrap(ctk.CTkLabel(tx, text=blocked, font=_font(11), text_color=BAD,
+                                     anchor="w", justify="left",
+                                     wraplength=300)).pack(fill="x")
             if it.get("path"):
                 ctk.CTkLabel(tx, text=it["path"], font=_font(10, mono=True), text_color=MUTED,
                              anchor="w").pack(fill="x")
-            if it["key"] == "index" and it.get("path") and not it["ok"] and \
-                    "egzonów" in it.get("detail", ""):
-                primary_button(r, "Dodaj egzony (GFF)",
-                               lambda: self._prepare(download=True,
-                                                     folder=self.cfg.get("local_folder")),
-                               width=170).pack(side="right", padx=10)
+            if action is not None:
+                mk = ghost_button if blocked else primary_button
+                mk(r, label, action, width=self.DS_BTN_W).pack(side="right", padx=10)
             if it.get("size_mb"):
                 sz = it["size_mb"]
                 ctk.CTkLabel(r, text=f"{sz / 1000:.2f} GB" if sz >= 1000 else f"{sz:.0f} MB",
