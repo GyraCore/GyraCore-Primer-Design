@@ -54,7 +54,7 @@ Every release carries `SHA256SUMS.txt` — the checksums of the `.exe` and the
 `.AppImage`. Compare the file you downloaded with the line for it:
 
 ```powershell
-Get-FileHash .\GyraCore_Primer_Design-4.8.3-setup.exe -Algorithm SHA256
+Get-FileHash .\GyraCore_Primer_Design-<version>-setup.exe -Algorithm SHA256
 ```
 
 ```bash
@@ -66,7 +66,7 @@ in which repository and from which commit produced the file. With
 [GitHub CLI](https://cli.github.com) installed:
 
 ```bash
-gh attestation verify GyraCore_Primer_Design-4.8.3-setup.exe --repo GyraCore/GyraCore-Primer-Design
+gh attestation verify GyraCore_Primer_Design-<version>-setup.exe --repo GyraCore/GyraCore-Primer-Design
 ```
 
 Neither replaces a publisher certificate: Windows will still warn that it cannot

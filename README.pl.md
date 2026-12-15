@@ -55,7 +55,7 @@ Do każdego wydania dołączony jest `SHA256SUMS.txt` — sumy kontrolne `.exe`
 i `.AppImage`. Porównaj pobrany plik z odpowiadającą mu linią:
 
 ```powershell
-Get-FileHash .\GyraCore_Primer_Design-4.8.3-setup.exe -Algorithm SHA256
+Get-FileHash .\GyraCore_Primer_Design-<wersja>-setup.exe -Algorithm SHA256
 ```
 
 ```bash
@@ -67,7 +67,7 @@ w którym repozytorium i z którego commita wyprodukował dany plik. Przy
 zainstalowanym [GitHub CLI](https://cli.github.com):
 
 ```bash
-gh attestation verify GyraCore_Primer_Design-4.8.3-setup.exe --repo GyraCore/GyraCore-Primer-Design
+gh attestation verify GyraCore_Primer_Design-<wersja>-setup.exe --repo GyraCore/GyraCore-Primer-Design
 ```
 
 Żadne z tych dwóch nie zastępuje certyfikatu wydawcy: Windows nadal ostrzeże, że
