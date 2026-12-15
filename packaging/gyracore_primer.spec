@@ -62,6 +62,19 @@ def _version_resource():
         fh.write(txt)
     return out
 
+# The documentation ("What the program computes, how and on what basis") is the
+# same for everyone who has this version - it is put together out of the
+# program's own code - so it is built HERE, once, and travels in the package
+# ready. The button in the window then only opens it instead of rebuilding the
+# same half a megabyte on every click, on every computer. It lands in docs/,
+# next to the other documents the program shows, and goes into the package with
+# the whole folder (below).
+sys.path.insert(0, ROOT)
+from gyracore_primer import report                                     # noqa: E402
+_handbook = report.write_handbook(os.path.join(ROOT, "docs"))
+print(f"[spec] documentation built: {_handbook} "
+      f"({os.path.getsize(_handbook) / 1e6:.1f} MB)")
+
 datas = [
     (os.path.join(ROOT, "assets"), "assets"),
     (os.path.join(ROOT, "docs"), "docs"),

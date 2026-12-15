@@ -49,6 +49,16 @@ def test_the_documentation_button_does_not_ask():
     assert "_handbook" in body and "env.open_path" in body
 
 
+def test_the_build_puts_the_documentation_into_the_package():
+    """It is the same for every copy of this version, so it is built once, at
+    packaging time, and not on each user's computer."""
+    spec = io.open(os.path.join(HERE, "packaging", "gyracore_primer.spec"),
+                   encoding="utf-8").read()
+    assert "report.write_handbook" in spec
+    from gyracore_primer.system import selftest
+    assert "documentation" in [name for name, _fn in selftest.CHECKS]
+
+
 def _no_screen():
     """The reason the checks with a real window cannot run here, or an empty string."""
     try:
@@ -130,9 +140,8 @@ def test_a_dimming_with_nothing_to_dim_goes_away(app):
     assert mod._Dim.count == 0
 
 
-@needs_screen
-def test_the_documentation_is_built_once_and_then_opened(app, monkeypatch):
-    mod, w = app
+def _clicks(mod, w, monkeypatch, times=3):
+    """Clicks "Documentation" `times` times. Returns (builds, opens)."""
     from gyracore_primer import report
     built, opened = [], []
     original = report.write_handbook
@@ -146,10 +155,45 @@ def test_the_documentation_is_built_once_and_then_opened(app, monkeypatch):
     monkeypatch.setattr(mod.env, "open_path", lambda p: opened.append(p))
     w.show("about")
     _pump(w, 1.5)
-    for _ in range(3):
+    for _ in range(times):
         w._how_it_works()
         _pump(w, 2.0)
+    return built, opened
+
+
+@needs_screen
+def test_the_documentation_that_came_with_the_program_is_only_opened(app, monkeypatch,
+                                                                    tmp_path):
+    """The build puts it in the package, so no computer builds it again."""
+    mod, w = app
+    from gyracore_primer import report
+    made = os.path.join(_docs_dir(), report.HANDBOOK_FILE)
+    os.makedirs(os.path.dirname(made), exist_ok=True)
+    report.write_handbook(os.path.dirname(made))          # as the build leaves it
+    built, opened = _clicks(mod, w, monkeypatch)
+    assert built == [], "it built the documentation although the package has it"
+    assert len(opened) == 3
+    assert _dims(mod, w) == [] and getattr(w, "_pcover", None) is None
+
+
+@needs_screen
+def test_without_that_file_it_is_built_once_and_then_opened(app, monkeypatch):
+    """A copy from git has no built file — then one click builds it, the rest
+    only open it."""
+    mod, w = app
+    from gyracore_primer import report
+    for folder in (_docs_dir(), os.path.join(mod.HOME, "docs")):
+        try:
+            os.remove(os.path.join(folder, report.HANDBOOK_FILE))
+        except OSError:
+            pass
+    w._handbook = ""
+    built, opened = _clicks(mod, w, monkeypatch)
     assert len(built) == 1, f"built {len(built)} times instead of once"
     assert len(opened) == 3, f"opened {len(opened)} times instead of three"
     assert os.path.isfile(opened[0])
-    assert _dims(mod, w) == [] and getattr(w, "_pcover", None) is None
+
+
+def _docs_dir():
+    from gyracore_primer import paths
+    return paths.DOCS

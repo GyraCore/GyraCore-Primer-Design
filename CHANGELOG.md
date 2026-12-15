@@ -52,12 +52,18 @@ przez ~1,8 s nie ma czego przyciemniać, znika sama. Sprawdzone na działającym
 oknie: zasłona trzyma się przy otwartym dialogu, znika po `destroy()` bez
 obsługi i znika sama, gdy nikt jej nie oddał.
 
-**„Dokumentacja" otwiera dokumentację, a nie pytanie.** Każde kliknięcie
-budowało plik od nowa i pytało, czy go otworzyć. Teraz pierwsze kliknięcie
-buduje go pod zasłoną wczytywania i od razu otwiera, a następne tylko otwierają
-gotowy plik; ścieżka zapisu jest pod przyciskiem zamiast w okienku, które
-trzeba odklikać. Zmierzone na działającym oknie: trzy kliknięcia to jedno
-budowanie i trzy otwarcia.
+**Dokumentacja jedzie gotowa w paczce.** Opis „co program liczy, jak i na
+jakiej podstawie" powstaje z kodu samego programu, więc dla każdego, kto ma tę
+wersję, jest identyczny — nie ma powodu, żeby budował się na każdym komputerze
+i przy każdym kliknięciu. Buduje go teraz **budowa paczki**, raz, i wędruje
+razem z resztą dokumentów w `docs/`; przycisk tylko go otwiera. Samokontrola
+`--self-test` pyta paczkę, czy go ma i czy jest z tej wersji, więc paczka bez
+dokumentacji nie wyjdzie z budowania. Sprawdzone na zbudowanej paczce:
+`documentation: 0,5 MB, version 4.8.3`, a trzy kliknięcia to **zero** budowań
+i trzy otwarcia. Przy instalacji z kodu źródłowego pliku nie ma, więc pierwsze
+kliknięcie buduje go pod zasłoną wczytywania i od razu otwiera — też bez
+okienka z pytaniem, które trzeba odklikać. Ścieżka do pliku jest pod
+przyciskiem.
 
 **Program startuje szybciej o ~1,4 s.** Zmierzone profilerem na zbudowanym
 oknie: strona „O programie" kosztowała **1,08 s** przy każdym uruchomieniu,

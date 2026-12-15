@@ -8985,10 +8985,13 @@ class GyraCorePrimerApp(ctk.CTk):
         the user data folder, because the program folder in the installer version
         is read-only.
         """
-        path = os.path.join(HOME, "docs", report.HANDBOOK_FILE)
-        if self._handbook == path and os.path.isfile(path):
-            env.open_path(path)                  # written in this run - just open it
+        ready = self._handbook_ready()
+        if ready:
+            self._handbook = ready
+            self._handbook_note(ready)
+            env.open_path(ready)
             return
+        path = os.path.join(HOME, "docs", report.HANDBOOK_FILE)
 
         def build():
             try:
@@ -9003,11 +9006,37 @@ class GyraCorePrimerApp(ctk.CTk):
 
         self._covered_ui(build, page="about")
 
+    @staticmethod
+    def _handbook_ready():
+        """The documentation ready for THIS version, or "".
+
+        The description is the same for everyone who has this version — it comes
+        out of the program's own code — so the package carries it built
+        (packaging/gyracore_primer.spec writes it at build time) and the button
+        only opens it. The version in the file has to match the program: a copy
+        from git has the same folder for the program's files and for what it
+        creates, so yesterday's file must not be passed off as today's.
+        """
+        for folder in (os.path.join(HERE, "docs"), os.path.join(HOME, "docs")):
+            path = os.path.join(folder, report.HANDBOOK_FILE)
+            try:
+                with open(path, encoding="utf-8") as fh:
+                    head = fh.read(4096)
+            except OSError:
+                continue
+            if f"{APP_NAME} {APP_VERSION}" in head:
+                return path
+        return ""
+
     def _handbook_note(self, path):
-        """Where the documentation was saved - under the button, instead of a dialog
-        that would have to be clicked away before anything opened."""
+        """Where the documentation is - under the button, instead of a dialog that
+        would have to be clicked away before anything opened.
+
+        It says "the file" and not "saved", because in an installed copy it was
+        not saved by anyone here: it came with the program.
+        """
         try:
-            self.doc_msg.configure(text=f"{tr('Zapisano')}: {path}")
+            self.doc_msg.configure(text=f"{tr('Plik')}: {path}")
             if not self.doc_msg.winfo_manager():
                 self.doc_msg.pack(fill="x", padx=24, pady=(0, 10))
         except (AttributeError, tk.TclError):
