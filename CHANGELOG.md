@@ -41,6 +41,16 @@ instaluje razem z potrzebnymi. Własny przycisk „Zainstaluj" przy pozycji dzia
 jak dotąd. Przy opcjonalnym brakującym pakiecie widać „nie zainstalowano"
 zamiast surowego `ModuleNotFoundError`.
 
+**Pobrany plik da się sprawdzić.** Do każdego wydania dołączany jest
+`SHA256SUMS.txt` z sumami kontrolnymi `.exe` i `.AppImage`, a paczki dostają
+poświadczenie budowy GitHuba (`gh attestation verify <plik> --repo
+GyraCore/GyraCore-Primer-Design`), które wiąże plik z konkretnym przepływem
+pracy, repozytorium i commitem. Nie zastępuje to certyfikatu wydawcy —
+ostrzeżenie SmartScreen o niezweryfikowanym autorze zostaje — ale pozwala
+każdemu potwierdzić, że pobrał dokładnie to, co zbudował publiczny proces, bez
+płacenia i bez ujawniania tożsamości. Opis sprawdzenia jest w notce wydania
+i w obu README.
+
 **`makeblastdb`: czytelniejszy błąd.** Pusta ścieżka docelowa jest odrzucana
 z własnym komunikatem, a do błędu dopisywane jest pełne polecenie — zgłoszenie
 „BLAST options error" nie dawało się zdiagnozować ze zrzutu ekranu.

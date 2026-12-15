@@ -48,6 +48,32 @@ Python or any packages.
   executable (`chmod +x`, or in the file properties dialog) and click it. Nothing
   is installed — it is a single file.
 
+### Checking that you downloaded what GitHub built
+
+Every release carries `SHA256SUMS.txt` — the checksums of the `.exe` and the
+`.AppImage`. Compare the file you downloaded with the line for it:
+
+```powershell
+Get-FileHash .\GyraCore_Primer_Design-4.8.3-setup.exe -Algorithm SHA256
+```
+
+```bash
+sha256sum -c SHA256SUMS.txt --ignore-missing
+```
+
+The packages also carry a GitHub build attestation, which says which workflow,
+in which repository and from which commit produced the file. With
+[GitHub CLI](https://cli.github.com) installed:
+
+```bash
+gh attestation verify GyraCore_Primer_Design-4.8.3-setup.exe --repo GyraCore/GyraCore-Primer-Design
+```
+
+Neither replaces a publisher certificate: Windows will still warn that it cannot
+verify who created the file, because signing requires a paid certificate. What
+they do give is proof that the file came from this repository's public build and
+has not been altered on the way to you.
+
 Projects, results and downloaded organism data go to your user folder
 (Windows: `%LOCALAPPDATA%\GyraCore Primer Design`, Linux:
 `~/.local/share/gyracore-primer-design`), settings to `~/.config/gyracore_primer`.
