@@ -82,6 +82,45 @@ def _own_files() -> str:
     return ", ".join(out)
 
 
+def _code_excerpts() -> str:
+    """The code the Documentation and the reviewer pack quote.
+
+    inspect.getsourcelines() needs the .py files, and a package holds only
+    compiled modules unless they are added as data. Without them both documents
+    came out with no code at all, in both languages, while from the source tree
+    they were complete - nothing in the source tree could notice.
+    """
+    from gyracore_primer import audit
+    rows = audit.excerpts("oligo", None)
+    if not rows:
+        raise RuntimeError("no code excerpts - the .py files are not in the package")
+    return f"{len(rows)} fragments, e.g. {rows[0]['name']}"
+
+
+def _handbook() -> str:
+    """The documentation built into the package.
+
+    It is the same for everyone who has this version, so the build writes it
+    once (packaging/gyracore_primer.spec) and it travels ready - the button only
+    opens it. If the build step were to fall out, the program would quietly go
+    back to building half a megabyte on every computer, so the package is asked
+    whether it has it, and whether it is this version's.
+    """
+    import os
+    from gyracore_primer import paths, report
+    from gyracore_primer.version import VERSION
+    path = os.path.join(paths.DOCS, report.HANDBOOK_FILE)
+    if not paths.FROZEN and not os.path.isfile(path):
+        return "a copy from git: it is built when the button is clicked"
+    if not os.path.isfile(path):
+        raise RuntimeError(f"the documentation is not in the package ({path})")
+    with open(path, encoding="utf-8") as fh:
+        head = fh.read(4096)
+    if f"{report.APP_NAME} {VERSION}" in head:
+        return f"{os.path.getsize(path) / 1e6:.1f} MB, version {VERSION}"
+    raise RuntimeError(f"the documentation in the package is from another version ({path})")
+
+
 CHECKS: List[Tuple[str, Callable[[], str]]] = [
     ("primer3-py", _primer3),
     ("biopython", _biopython),
@@ -90,6 +129,8 @@ CHECKS: List[Tuple[str, Callable[[], str]]] = [
     ("pillow", _pillow),
     ("tkinter", _tkinter),
     ("own files", _own_files),
+    ("code excerpts", _code_excerpts),
+    ("documentation", _handbook),
 ]
 
 

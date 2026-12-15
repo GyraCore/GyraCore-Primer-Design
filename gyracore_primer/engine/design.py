@@ -1234,7 +1234,9 @@ def run_blast_sites(primers: Dict[str, str], db: str, a, timeout: Optional[int] 
         if not err:
             sites = {pid: sites[alias[pid]] for pid in primers if alias[pid] in sites}
         return sites, titles, err
-    import shutil, subprocess, tempfile
+    import shutil, tempfile
+
+    from gyracore_primer.system import proc
     if shutil.which("blastn") is None:
         return {}, {}, "skipped_no_blastn (sudo apt install ncbi-blast+)"
     if not _blast_db_exists(db):
@@ -1255,9 +1257,9 @@ def run_blast_sites(primers: Dict[str, str], db: str, a, timeout: Optional[int] 
                "-max_target_seqs", str(a.blast_max_targets),
                "-num_threads", str(a.blast_threads)]
         try:
-            res = subprocess.run(cmd, capture_output=True, text=True,
+            res = proc.run(cmd, capture_output=True, text=True,
                                  timeout=timeout or a.blast_timeout)
-        except subprocess.TimeoutExpired:
+        except proc.TimeoutExpired:
             return {}, {}, "timeout"
         if res.returncode != 0:
             err = (res.stderr.strip().splitlines() or ["blastn_error"])[-1]

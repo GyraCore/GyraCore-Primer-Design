@@ -62,6 +62,19 @@ def _version_resource():
         fh.write(txt)
     return out
 
+# The documentation ("What the program computes, how and on what basis") is the
+# same for everyone who has this version - it is put together out of the
+# program's own code - so it is built HERE, once, and travels in the package
+# ready. The button in the window then only opens it instead of rebuilding the
+# same half a megabyte on every click, on every computer. It lands in docs/,
+# next to the other documents the program shows, and goes into the package with
+# the whole folder (below).
+sys.path.insert(0, ROOT)
+from gyracore_primer import report                                     # noqa: E402
+_handbook = report.write_handbook(os.path.join(ROOT, "docs"))
+print(f"[spec] documentation built: {_handbook} "
+      f"({os.path.getsize(_handbook) / 1e6:.1f} MB)")
+
 datas = [
     (os.path.join(ROOT, "assets"), "assets"),
     (os.path.join(ROOT, "docs"), "docs"),
@@ -85,6 +98,13 @@ datas += collect_data_files("primer3")
 # thermoanalysis alone, the import of primer3.bindings then dies with
 # "No module named 'primer3.p3helpers'", and the program reports primer3-py as
 # too old - in a package that has the newest one.
+# The program's own .py files, as data. PyInstaller puts only compiled modules
+# in the package, and inspect.getsourcelines() needs the source: without it
+# audit.excerpts() returns nothing, so the Documentation and the reviewer pack
+# came out with no code at all - in both languages - while from the source tree
+# they were complete. Shipping the sources also suits a GPL program.
+datas += collect_data_files("gyracore_primer", include_py_files=True)
+
 primer3_hidden = collect_submodules("primer3")
 primer3_binaries = collect_dynamic_libs("primer3")
 

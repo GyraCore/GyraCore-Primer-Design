@@ -4,6 +4,112 @@ Numeracja wersji: `MAJOR.MINOR.PATCH` (zmiana metodyki / nowe funkcje / poprawki
 Numer wersji jest w `gyracore_primer/version.py`; widać go w programie, w raportach HTML
 oraz w pliku `primers.json` każdego wyniku.
 
+## 4.8.3 — 2026-12-15
+**Cztery usterki wersji z instalatora — każda potwierdzona na zbudowanej paczce.**
+
+**Kod wrócił do Dokumentacji i do paczki dla recenzenta.** Obu dokumentom
+brakowało fragmentów kodu w obu językach, choć z kodu źródłowego powstawały
+kompletne. `inspect.getsourcelines()` potrzebuje plików `.py`, a paczka
+PyInstallera niesie wyłącznie skompilowane moduły — każdy fragment był po cichu
+pomijany. Zmierzone na paczce: **0 fragmentów przed poprawką, 6 po**. Przepis
+dołącza teraz pliki źródłowe, a samokontrola `--self-test` sprawdza ten punkt,
+więc paczka bez kodu nie wyjdzie z budowania. Przy okazji: GPL i tak zachęca,
+żeby kod jechał razem z programem.
+
+**Program nie miga już czarnymi okienkami.** Na 19 wywołań innych programów
+(BLAST+, git, powershell) tylko 2 ukrywały konsolę — reszta otwierała czarne
+okno na czas działania. Wszystkie idą teraz przez `system/proc.py`, który na
+Windows dokłada `CREATE_NO_WINDOW`.
+
+**„Środowisko" przestało kłamać, że BLAST+ działa.** Kontrola sprawdzała tylko,
+czy pliki istnieją, i nigdy nie próbowała ich uruchomić — stąd sprzeczność:
+„Środowisko" meldowało komplet, a „Dane i bazy" nie potrafiły nic policzyć.
+Teraz `blast.works()` uruchamia `blastn -version` i jest jednym źródłem prawdy
+dla wszystkich miejsc, które o to pytają.
+
+**Brakująca biblioteka Microsoftu nazwana po imieniu.** Binaria BLAST+ od NCBI
+wymagają pakietu Microsoft Visual C++ Redistributable, którego Windows nie ma
+domyślnie; bez niego `blastn.exe` ginie na brakującym `MSVCP140.dll`. Zamiast
+systemowego okienka o brakującym DLL-u program pisze, czego brakuje i skąd to
+wziąć.
+
+**Opcjonalne pakiety są wreszcie opcjonalne.** Przycisk „Zainstaluj wszystkie
+brakujące" zabierał też ViennaRNA i inne składniki opisane jako opcjonalne,
+mimo że napis „Brakuje: …" ich nie liczył. Teraz przy każdym z nich jest
+kwadrat „razem z resztą": odznaczony — przycisk zbiorczy go pomija, zaznaczony —
+instaluje razem z potrzebnymi. Własny przycisk „Zainstaluj" przy pozycji działa
+jak dotąd. Przy opcjonalnym brakującym pakiecie widać „nie zainstalowano"
+zamiast surowego `ModuleNotFoundError`.
+
+**Ciemna zasłona, której nie dało się kliknąć.** Przyciemnienie okna pod
+oknami dialogowymi oddawało każde okno swoją własną metodą zamykania. Okno
+zamknięte inaczej — krzyżykiem bez własnej obsługi, błędem w trakcie budowania,
+`destroy()` z innego miejsca — zostawiało licznik podniesiony, a półprzezroczysta
+zasłona zostawała nad programem i łykała wszystkie kliknięcia. Teraz
+przyciemnienie jest związane z istnieniem okna (`dim_for`), więc wraca przy
+każdym sposobie zamknięcia, a sama zasłona ma ostatnie zabezpieczenie: jeśli
+przez ~1,8 s nie ma czego przyciemniać, znika sama. Sprawdzone na działającym
+oknie: zasłona trzyma się przy otwartym dialogu, znika po `destroy()` bez
+obsługi i znika sama, gdy nikt jej nie oddał.
+
+**Dokumentacja jedzie gotowa w paczce.** Opis „co program liczy, jak i na
+jakiej podstawie" powstaje z kodu samego programu, więc dla każdego, kto ma tę
+wersję, jest identyczny — nie ma powodu, żeby budował się na każdym komputerze
+i przy każdym kliknięciu. Buduje go teraz **budowa paczki**, raz, i wędruje
+razem z resztą dokumentów w `docs/`; przycisk tylko go otwiera. Samokontrola
+`--self-test` pyta paczkę, czy go ma i czy jest z tej wersji, więc paczka bez
+dokumentacji nie wyjdzie z budowania. Sprawdzone na zbudowanej paczce:
+`documentation: 0,5 MB, version 4.8.3`, a trzy kliknięcia to **zero** budowań
+i trzy otwarcia. Przy instalacji z kodu źródłowego pliku nie ma, więc pierwsze
+kliknięcie buduje go pod zasłoną wczytywania i od razu otwiera — też bez
+okienka z pytaniem, które trzeba odklikać. Ścieżka do pliku jest pod
+przyciskiem.
+
+**Program startuje szybciej o ~1,4 s.** Zmierzone profilerem na zbudowanym
+oknie: strona „O programie" kosztowała **1,08 s** przy każdym uruchomieniu,
+mimo że nikt nie włącza programu po to, żeby ją przeczytać. Strony statyczne
+(regulamin, „O programie") powstają teraz pod spodem, już po pokazaniu okna —
+budowa okna zeszła z 4,10 s do 2,72 s. Kliknięcie w menu buduje taką stronę
+natychmiast, więc nic się nie zmienia poza czekaniem na starcie.
+
+**Certyfikaty Windows raz na tydzień, nie przy każdym starcie.** Eksport
+zaufanych certyfikatów pyta też PowerShell (tylko tak widać magazyny maszyny
+i zasad grupy), a uruchomienie PowerShella kosztuje sekundę–dwie czasu
+komputera. Lista zmienia się kilka razy w roku, więc program używa zapisanego
+pliku, dopóki nie ma tygodnia.
+
+**Pobrany plik da się sprawdzić.** Do każdego wydania dołączany jest
+`SHA256SUMS.txt` z sumami kontrolnymi `.exe` i `.AppImage`, a paczki dostają
+poświadczenie budowy GitHuba (`gh attestation verify <plik> --repo
+GyraCore/GyraCore-Primer-Design`), które wiąże plik z konkretnym przepływem
+pracy, repozytorium i commitem. Nie zastępuje to certyfikatu wydawcy —
+ostrzeżenie SmartScreen o niezweryfikowanym autorze zostaje — ale pozwala
+każdemu potwierdzić, że pobrał dokładnie to, co zbudował publiczny proces, bez
+płacenia i bez ujawniania tożsamości. Opis sprawdzenia jest w notce wydania
+i w obu README.
+
+**„Dane i bazy" nie każą już szukać przycisku gdzie indziej.** Strona pisała,
+czego brakuje, i na tym kończyła. Teraz przy każdej brakującej pozycji jest
+przycisk, który ją pobiera: indeks sekwencji, baza RNA, baza genomowa. A jeśli
+czegoś nie da się zbudować, bo nie działa BLAST+, pozycja jest **czerwona** —
+także ta opcjonalna — pisze dlaczego i prowadzi do „Środowiska" zamiast
+udawać, że wystarczy kliknąć. To ten sam brak spójności, który pokazywał
+„Środowisko: komplet" obok „Dane i bazy: nie da się policzyć".
+
+**`makeblastdb` na Windows dostaje plik, nie potok.** Zgłoszenie „BLAST options
+error: Please provide a database name using -out" przy `-out` obecnym
+i niepustym. Sprawdzone na BLAST+ 2.12: ten komunikat pojawia się **wyłącznie**
+wtedy, gdy `-out` nie ma w poleceniu w ogóle — czyli coś między programem
+a `makeblastdb` gubiło argumenty. Jedyną różnicą między Twoim Windows a Linuksem
+było karmienie `makeblastdb` przez standardowe wejście, więc na Windows program
+rozpakowuje teraz FASTA do pliku obok bazy i podaje `-in <plik>`; plik znika po
+zbudowaniu, a miejsce na dysku jest sprawdzane wcześniej. Linux i macOS zostają
+przy potoku, który tam działa.
+
+**`makeblastdb`: czytelniejszy błąd.** Pusta ścieżka docelowa jest odrzucana
+z własnym komunikatem, a do błędu dopisywane jest pełne polecenie — zgłoszenie
+„BLAST options error" nie dawało się zdiagnozować ze zrzutu ekranu.
+
 ## 4.8.2 — 2026-12-10
 **Zainstalowany program naprawdę widzi primer3-py — sprawdzone na zbudowanej paczce.**
 

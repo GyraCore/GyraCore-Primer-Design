@@ -49,6 +49,32 @@ Pythona ani żadnych pakietów.
   prawo uruchamiania (`chmod +x` albo w oknie właściwości pliku) i kliknij.
   Nic się nie instaluje — to jeden plik.
 
+### Sprawdzenie, czy pobrany plik to ten, który zbudował GitHub
+
+Do każdego wydania dołączony jest `SHA256SUMS.txt` — sumy kontrolne `.exe`
+i `.AppImage`. Porównaj pobrany plik z odpowiadającą mu linią:
+
+```powershell
+Get-FileHash .\GyraCore_Primer_Design-4.8.3-setup.exe -Algorithm SHA256
+```
+
+```bash
+sha256sum -c SHA256SUMS.txt --ignore-missing
+```
+
+Paczki mają też poświadczenie budowy GitHuba, które mówi, który przepływ pracy,
+w którym repozytorium i z którego commita wyprodukował dany plik. Przy
+zainstalowanym [GitHub CLI](https://cli.github.com):
+
+```bash
+gh attestation verify GyraCore_Primer_Design-4.8.3-setup.exe --repo GyraCore/GyraCore-Primer-Design
+```
+
+Żadne z tych dwóch nie zastępuje certyfikatu wydawcy: Windows nadal ostrzeże, że
+nie może zweryfikować, kto utworzył plik, bo podpisanie wymaga płatnego
+certyfikatu. Dają natomiast dowód, że plik pochodzi z publicznej budowy tego
+repozytorium i nie został po drodze zmieniony.
+
 Projekty, wyniki i pobrane dane organizmów trafiają do folderu użytkownika
 (Windows: `%LOCALAPPDATA%\GyraCore Primer Design`, Linux:
 `~/.local/share/gyracore-primer-design`), a ustawienia do

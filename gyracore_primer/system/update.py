@@ -27,6 +27,8 @@ import json
 import os
 import re
 import subprocess
+
+from gyracore_primer.system import proc
 import urllib.error
 import urllib.request
 from typing import Dict, List, Optional, Tuple
@@ -69,7 +71,7 @@ def methodology_change(remote: str, local: str = VERSION) -> bool:
 # ── where this copy of the program came from ────────────────────────────────
 def _git(*args: str, cwd: str = "") -> Tuple[int, str]:
     try:
-        r = subprocess.run(["git", "-C", cwd or ROOT, *args], capture_output=True,
+        r = proc.run(["git", "-C", cwd or ROOT, *args], capture_output=True,
                            text=True, timeout=30)
         return r.returncode, (r.stdout + r.stderr).strip()
     except (OSError, subprocess.SubprocessError) as e:

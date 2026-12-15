@@ -89,6 +89,8 @@ jobs:
     name: GitHub release
     permissions:
       contents: write         # only this job adds files to the release
+      id-token: write         # the short-lived identity the attestation is signed with
+      attestations: write     # the proof itself, kept by GitHub
     needs: [windows, linux]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
@@ -96,6 +98,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1          # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: {path: artifacts}
+      # Everyone who downloads an .exe from the internet is right to ask who built
+      # it. A code-signing certificate costs money and identity papers; these two
+      # steps cost nothing and prove more: the checksums say the file has not been
+      # touched, and the attestation is a signed statement by GitHub that THIS
+      # file came out of THIS workflow, from THIS commit of this repository.
+      # Anyone can check it:  gh attestation verify <file> --repo <owner>/<repo>
+      - name: Checksums of the files
+        run: |
+          cd artifacts
+          find . -type f \( -name '*.exe' -o -name '*.AppImage' \) -print0 \
+            | xargs -0 sha256sum | sed 's|\./[^/]*/||' > ../SHA256SUMS.txt
+          cat ../SHA256SUMS.txt
+      - uses: actions/attest-build-provenance@43d14bc2b83dec42d39ecae14e916627a18bb661 # v3
+        with:
+          subject-path: 'artifacts/**/*.exe, artifacts/**/*.AppImage'
       - name: Release notes from the changelog
         env:
           REF_NAME: ${{ github.ref_name }}
@@ -114,6 +131,26 @@ jobs:
               if keep:
                   out.append(line)
           print("\n".join(out).strip() or f"GyraCore Primer Design {ver}")
+          # built from a list so that no line of this file starts in column 0 -
+          # inside a YAML block a bare "---" would end the document
+          print("\n".join([
+              "",
+              "---",
+              "",
+              "### Sprawdzenie pliku / Verifying the download",
+              "",
+              "Suma SHA-256 kazdego pliku jest w `SHA256SUMS.txt` nizej. Dodatkowo",
+              "GitHub wystawia **poswiadczenie pochodzenia**: podpisane stwierdzenie,",
+              "ze ten plik powstal z tego commita w tym repozytorium, w przebiegu",
+              "widocznym publicznie.",
+              "",
+              "    gh attestation verify <plik> --repo GyraCore/GyraCore-Primer-Design",
+              "",
+              "Program nie jest podpisany certyfikatem wydawcy, wiec Windows pokaze",
+              "ostrzezenie SmartScreen - tak jest z kazdym programem bez platnego",
+              "certyfikatu i nie znaczy to, ze plik zostal zmieniony. Powyzsze dwa",
+              "sposoby pozwalaja sprawdzic to samodzielnie.",
+          ]))
           PY
       # With release immutability on, GitHub accepts assets only BEFORE a release
       # is published. So the release is created as a draft, the files go into the
@@ -125,7 +162,9 @@ jobs:
       # that follows is refused.
       - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
-          files: artifacts/**/*
+          files: |
+            artifacts/**/*
+            SHA256SUMS.txt
           body_path: notes.md
           draft: true
       - name: Publish the release

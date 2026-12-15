@@ -13,6 +13,10 @@ __pycache__/
 *.part
 *.zip
 chk_summary.json
+# the documentation the program writes for itself (HOME/docs, i.e. the repository
+# folder in a git copy)
+/docs/documentation.html
+/docs/reviewer_pack*.html
 # the scroll measurement (GYRACORE_SCROLL_DEBUG=1)
 /scroll-debug.log
 # building the packages (PyInstaller, the installer, the AppImage)

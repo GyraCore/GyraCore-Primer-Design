@@ -19,6 +19,8 @@ import os
 import platform
 import shutil
 import subprocess
+
+from gyracore_primer.system import proc
 import sys
 from dataclasses import dataclass, field
 from typing import Callable, List, Optional, Tuple
@@ -130,7 +132,7 @@ def tool_missing(tool: str, cfg: Optional[dict] = None) -> List[str]:
         if mod == "blast":
             try:
                 from gyracore_primer.system import blast
-                if not blast.find_dir(cfg or {}):
+                if not blast.works(cfg or {})[0]:
                     miss.append(pkg)
             except ImportError:
                 miss.append(pkg)
@@ -156,7 +158,7 @@ def engine_here(cfg: Optional[dict] = None) -> Tuple[bool, str]:
         miss.append("primer3-py")
     try:
         from gyracore_primer.system import blast
-        if not blast.find_dir(cfg or {}):
+        if not blast.works(cfg or {})[0]:
             miss.append("BLAST+")
     except ImportError:                                       # pragma: no cover
         miss.append("BLAST+")
@@ -275,8 +277,14 @@ def run_checks(cfg: dict, info: PlatformInfo) -> List[Check]:
                 fix = Fix("info", hint="W wersji instalowanej z paczki pakiety są w środku "
                                        "programu — brak któregoś znaczy uszkodzoną "
                                        "instalację. Zainstaluj program jeszcze raz.")
+        # A required package that is missing: the raw reason, because that is what
+        # tells a broken package apart from one that was never installed - without
+        # it the primer3-py fault of 4.7.x and 4.8.x could not be told from the
+        # screen. An optional one is EXPECTED to be absent, and ModuleNotFoundError
+        # there reads like a fault, so it says so plainly.
+        detail = ver if ok else ("nie zainstalowano" if not required else (ver or "brak"))
         checks.append(Check(f"py:{pipname}", "Python", f"{pipname} — {desc}", ok, required,
-                            ver if ok else (ver or "brak"), fix))
+                            detail, fix))
 
     if pip_missing:
         try:
@@ -293,6 +301,7 @@ def run_checks(cfg: dict, info: PlatformInfo) -> List[Check]:
 
     try:
         from gyracore_primer.system import blast
+        blast.forget()                    # the page asks again, not from memory
         bdir = blast.ensure_path(cfg)
         bver = blast.version(bdir) if bdir else ""
     except ImportError:                                       # pragma: no cover
@@ -303,15 +312,27 @@ def run_checks(cfg: dict, info: PlatformInfo) -> List[Check]:
                                                                       else ""))) if bdir
                              else shutil.which(cmd))]
     apt_pkg = SYS_TOOLS[0][1]
+    # The files being there is not the same as the programs working: NCBI builds
+    # BLAST+ for Windows against the Microsoft C++ runtime, and without it
+    # blastn.exe dies on a missing MSVCP140.dll while every file is in place.
+    # Reporting that as "everything is fine" is what made this page disagree with
+    # "Data and databases", which tries to USE the programs.
+    runs, why = (False, "") if missing_tools else blast.works(cfg)
+    blast_ok = not missing_tools and runs
+    if missing_tools:
+        detail = "brak: " + ", ".join(missing_tools)
+        fix = Fix("blast", [apt_pkg],
+                  hint=("pobierz BLAST+ z serwera NCBI (bez administratora)"
+                        + ("" if info.system != "Linux" else f"; albo: sudo apt install {apt_pkg}")))
+    elif not runs:
+        detail = "pliki są, ale program się nie uruchamia"
+        fix = Fix("info", hint=why)
+    else:
+        detail = f"{bdir} {bver}".strip() if bdir else "w PATH"
+        fix = None
     checks.append(Check(
         "tool:blast", "Narzędzia", "BLAST+ — " + ", ".join(c for c, _a, _d in SYS_TOOLS),
-        not missing_tools, True,
-        (f"{bdir} {bver}".strip() if bdir else "w PATH")
-        if not missing_tools else "brak: " + ", ".join(missing_tools),
-        None if not missing_tools else Fix(
-            "blast", [apt_pkg],
-            hint=("pobierz BLAST+ z serwera NCBI (bez administratora)"
-                  + ("" if info.system != "Linux" else f"; albo: sudo apt install {apt_pkg}")))))
+        blast_ok, True, detail, fix))
 
     # ── the source of the sequences: files on disk only ──
     idx = cfg.get("local_index") or ""
@@ -379,7 +400,7 @@ def sudo_without_password() -> bool:
     if not shutil.which("sudo"):
         return os.geteuid() == 0 if hasattr(os, "geteuid") else False
     try:
-        return subprocess.run(["sudo", "-n", "true"], capture_output=True,
+        return proc.run(["sudo", "-n", "true"], capture_output=True,
                               timeout=10).returncode == 0
     except Exception:                                        # noqa: BLE001
         return False
@@ -404,7 +425,7 @@ def _run_stream(cmd, log, stdin_text=None, env=None) -> bool:
     shown = " ".join(c for c in cmd if c not in ("-S", "-p", ""))
     log(f"$ {shown}")
     try:
-        p = subprocess.Popen(cmd, stdin=subprocess.PIPE if stdin_text else None,
+        p = proc.popen(cmd, stdin=subprocess.PIPE if stdin_text else None,
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                              env=env, bufsize=1)
     except FileNotFoundError as e:
@@ -429,17 +450,17 @@ def open_path(path: str) -> None:
         return
     if is_wsl():
         if shutil.which("wslview"):
-            subprocess.Popen(["wslview", path])
+            proc.popen(["wslview", path])
             return
         if shutil.which("explorer.exe") and shutil.which("wslpath"):
-            win = subprocess.run(["wslpath", "-w", path], capture_output=True,
+            win = proc.run(["wslpath", "-w", path], capture_output=True,
                                  text=True).stdout.strip()
-            subprocess.Popen(["explorer.exe", win])
+            proc.popen(["explorer.exe", win])
             return
     if platform.system() == "Darwin":
-        subprocess.Popen(["open", path])
+        proc.popen(["open", path])
         return
     if shutil.which("xdg-open"):
-        subprocess.Popen(["xdg-open", path])
+        proc.popen(["xdg-open", path])
         return
     webbrowser.open("file://" + path)

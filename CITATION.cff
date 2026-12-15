@@ -11,8 +11,8 @@ authors:
   - name: "GyraCore"
 repository-code: "https://github.com/GyraCore/GyraCore-Primer-Design"
 license: GPL-3.0-or-later
-version: "4.8.2"
-date-released: "2026-12-10"
+version: "4.8.3"
+date-released: "2026-12-15"
 keywords:
   - RT-qPCR
   - primer design

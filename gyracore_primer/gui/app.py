@@ -15,7 +15,8 @@ import os
 import queue
 import re
 import shutil
-import subprocess
+
+from gyracore_primer.system import proc
 import sys
 import threading
 import time
@@ -1809,6 +1810,68 @@ def dim_release():
         hide()
 
 
+def dim_for(win):
+    """Dims the program window for as long as `win` exists.
+
+    The dimming used to be given back only by the closing method of each dialog
+    (`_done`, `_close`). A window closed any other way - the system X button
+    without its own handler, a failure in the middle of building it, `destroy()`
+    from somewhere else - left the counter raised, and the semi-transparent cover
+    stayed over the program and swallowed every click. Tk reports every
+    destruction, so that is what gives the dimming back now.
+    """
+    dim_acquire()
+    state = {"on": True}
+
+    def off(e=None):
+        if e is not None and e.widget is not win:
+            return                               # a child widget, not the window itself
+        if state["on"]:
+            state["on"] = False
+            dim_release()
+    try:
+        win.bind("<Destroy>", off, add="+")
+    except tk.TclError:
+        off()
+    return off
+
+
+def popups_open():
+    """Is any dialog of the program actually on the screen?
+
+    Only windows with a title bar count. The program also keeps borderless ones
+    the whole time it runs (the expanded menu ready off screen, the dropdown
+    lists, the tooltips, the covers) — those are not what the dimming is for.
+    """
+    app = _root()
+    if app is None:
+        return False
+
+    def walk(w):
+        for c in w.winfo_children():
+            if isinstance(c, tk.Toplevel):
+                try:
+                    if c.winfo_viewable() and not c.wm_overrideredirect():
+                        return True
+                except tk.TclError:
+                    pass
+                if walk(c):
+                    return True
+        return False
+    try:
+        return walk(app)
+    except tk.TclError:
+        return False
+
+
+def dim_abandon():
+    """The dimming has nothing left to dim — it goes away and stops counting."""
+    _Dim.count = 0
+    cv, _Dim.cover = _Dim.cover, None
+    if cv is not None:
+        cv.close()
+
+
 def _raise_popups():
     """The pop-up windows above the dimming (in the order they were opened)."""
     app = _root()
@@ -1890,8 +1953,7 @@ class AppDialog(ctk.CTkToplevel):
                 self.transient(parent)
         except tk.TclError:
             pass
-        dim_acquire()                              # okno programu przyciemnione
-        self._dimmed = True
+        dim_for(self)                              # the program window dimmed
         self.deiconify()
         win_dark_titlebar(self)
         self.lift()
@@ -1912,10 +1974,7 @@ class AppDialog(ctk.CTkToplevel):
             self.grab_release()
         except tk.TclError:
             pass
-        self.destroy()
-        if getattr(self, "_dimmed", False):
-            self._dimmed = False
-            dim_release()
+        self.destroy()                       # <Destroy> gives the dimming back
         if prev is not None and prev is not self:
             try:
                 if prev.winfo_exists():
@@ -2095,8 +2154,7 @@ class DialogBase(ctk.CTkToplevel):
             self.transient(parent)
         except tk.TclError:
             pass
-        dim_acquire()                              # okno programu przyciemnione, nieklikalne
-        self._dimmed = True
+        dim_for(self)                              # the program window dimmed, unclickable
         self.deiconify()
         win_dark_titlebar(self)
         self.lift()
@@ -2154,10 +2212,7 @@ class DialogBase(ctk.CTkToplevel):
             _hush_resize(self)
         except tk.TclError:
             pass
-        self.destroy()
-        if getattr(self, "_dimmed", False):
-            self._dimmed = False
-            dim_release()
+        self.destroy()                       # <Destroy> gives the dimming back
 
 
 class OrderDialog(DialogBase):
@@ -3294,12 +3349,16 @@ class DimCover(tk.Toplevel):
     clicks and the scrolling (nothing beneath it can be clicked). It follows the
     program window (a move, a minimize)."""
 
+    #: checks of _follow (every 150 ms) with nothing to dim, after which it goes away
+    ORPHAN_TICKS = 12
+
     def __init__(self, master):
         super().__init__(master, bg="#05030B", highlightthickness=0, bd=0, cursor="watch")
         self.withdraw()
         self.overrideredirect(True)
         self._m = master
         self._alive = True
+        self._empty = 0
         try:
             self.attributes("-alpha", 0.6)
         except tk.TclError:
@@ -3320,7 +3379,14 @@ class DimCover(tk.Toplevel):
             m = self._m
             if m.state() == "iconic" or not m.winfo_viewable():
                 self.withdraw()
+                self._empty = 0                  # minimized: nothing can be seen anyway
             else:
+                # the last line of defence against a dimming nobody takes back: if there
+                # is no window left to dim, it must not go on swallowing clicks
+                self._empty = 0 if popups_open() else self._empty + 1
+                if self._empty >= self.ORPHAN_TICKS:
+                    dim_abandon()
+                    return
                 g = f"{m.winfo_width()}x{m.winfo_height()}+{m.winfo_rootx()}+{m.winfo_rooty()}"
                 if first or self.state() == "withdrawn" or tk.Wm.geometry(self) != g:
                     tk.Wm.geometry(self, g)
@@ -3348,7 +3414,7 @@ class ProgressDialog(ctk.CTkToplevel):
     BLAST databases). It can only be cancelled."""
 
     def __init__(self, master, title, on_cancel):
-        dim_acquire()                          # program przyciemniony i nieklikalny
+        dim_for(self)                          # the program dimmed and unclickable
         super().__init__(master)
         self._on_cancel = on_cancel
         self._t0 = time.time()
@@ -3457,8 +3523,7 @@ class ProgressDialog(ctk.CTkToplevel):
             self.grab_release()
         except tk.TclError:
             pass
-        self.destroy()
-        dim_release()
+        self.destroy()                       # <Destroy> gives the dimming back
 
 
 class ProjectDeleteDialog(DialogBase):
@@ -3894,6 +3959,10 @@ class GyraCorePrimerApp(ctk.CTk):
         self.info = env.platform_info(self.cfg)
         self.bridge = bridge.make(self.info)
         self.checks = []
+        #: optional packages ticked to go in with "install everything missing"
+        self._env_bulk = {}
+        #: the documentation written in this run - a second click only opens it
+        self._handbook = ""
         self.cancel_event = threading.Event()
         self.busy = None                       # a description of the operation under way
         self.results = []                      # the list of gene dicts
@@ -3911,13 +3980,17 @@ class GyraCorePrimerApp(ctk.CTk):
             self._splash_step(0.04, "Uruchamiam…")
         except Exception:                                    # noqa: BLE001
             self._splash = None
-        self._build()
+        # The static pages (the terms, "About the program") are built under the page
+        # that is showing, once the window is up: "About the program" alone costs
+        # about a second of the start, and nobody starts the program to read it.
+        self._build(lazy=True)
         self.after(500, self._sb_poll)        # the menu: checking the cursor position
         self.show(self._start_page())
         self._ui_ready = True
         self._splash_step(0.55, "Sprawdzam środowisko…")
         self.after(80, self._poll)
         self.after(120, self._prerender)
+        self.after(600, self._build_pending_bg)   # the static pages, under the window
         self.after(300, lambda: self.refresh_checks(first=True))
         self.after(4000, self._update_at_start)       # after the window has loaded, in the background
         # finish deleting the projects whose files were locked at deletion time
@@ -5421,7 +5494,7 @@ class GyraCorePrimerApp(ctk.CTk):
             main = os.path.join(HERE, "main.py")
             if os.path.isfile(main):
                 args = [sys.executable, main]
-            subprocess.Popen(args, cwd=HERE, close_fds=True)
+            proc.popen(args, cwd=HERE, close_fds=True)
         except Exception as e:                                   # noqa: BLE001
             messagebox.showerror(APP_NAME, tr("Nie udało się uruchomić ponownie: ") + str(e))
             return
@@ -8912,22 +8985,62 @@ class GyraCorePrimerApp(ctk.CTk):
         the user data folder, because the program folder in the installer version
         is read-only.
         """
-        folder = os.path.join(HOME, "docs")
-        try:
-            path = report.write_handbook(folder)
-        except OSError as e:
-            messagebox.showerror(APP_NAME, f"{tr('Nie udało się zapisać')}: {e}")
+        ready = self._handbook_ready()
+        if ready:
+            self._handbook = ready
+            self._handbook_note(ready)
+            env.open_path(ready)
             return
-        if messagebox.askyesno(APP_NAME, f"{tr('Zapisano')}:\n{path}\n\n"
-                               + L("Opis przechodzi narzędzie po narzędziu, krok po "
-                                   "kroku: co jest liczone, jakimi progami, jakim kodem "
-                                   "i na jakiej podstawie. PDF zapiszesz przyciskiem "
-                                   "„Drukuj” w przeglądarce. Otworzyć teraz?",
-                                   "The description goes tool by tool, step by step: "
-                                   "what is computed, with which thresholds, with which "
-                                   "code and on what basis. You save the PDF with the "
-                                   "browser's “Print” button. Open it now?")):
-            env.open_path(path)
+        path = os.path.join(HOME, "docs", report.HANDBOOK_FILE)
+
+        def build():
+            try:
+                made = report.write_handbook(os.path.dirname(path))
+            except OSError as e:
+                messagebox.showerror(APP_NAME, f"{tr('Nie udało się zapisać')}: {e}",
+                                     parent=self)
+                return
+            self._handbook = made
+            self._handbook_note(made)
+            env.open_path(made)
+
+        self._covered_ui(build, page="about")
+
+    @staticmethod
+    def _handbook_ready():
+        """The documentation ready for THIS version, or "".
+
+        The description is the same for everyone who has this version — it comes
+        out of the program's own code — so the package carries it built
+        (packaging/gyracore_primer.spec writes it at build time) and the button
+        only opens it. The version in the file has to match the program: a copy
+        from git has the same folder for the program's files and for what it
+        creates, so yesterday's file must not be passed off as today's.
+        """
+        for folder in (os.path.join(HERE, "docs"), os.path.join(HOME, "docs")):
+            path = os.path.join(folder, report.HANDBOOK_FILE)
+            try:
+                with open(path, encoding="utf-8") as fh:
+                    head = fh.read(4096)
+            except OSError:
+                continue
+            if f"{APP_NAME} {APP_VERSION}" in head:
+                return path
+        return ""
+
+    def _handbook_note(self, path):
+        """Where the documentation is - under the button, instead of a dialog that
+        would have to be clicked away before anything opened.
+
+        It says "the file" and not "saved", because in an installed copy it was
+        not saved by anyone here: it came with the program.
+        """
+        try:
+            self.doc_msg.configure(text=f"{tr('Plik')}: {path}")
+            if not self.doc_msg.winfo_manager():
+                self.doc_msg.pack(fill="x", padx=24, pady=(0, 10))
+        except (AttributeError, tk.TclError):
+            pass
 
     def _run_audit(self, tool):
         """The reviewer pack: what this set was computed with.
@@ -11634,10 +11747,26 @@ class GyraCorePrimerApp(ctk.CTk):
         return [os.path.join(CONFIG_DIR, net.CA_NAME),
                 os.path.join(CONFIG_DIR, net.USER_CA_NAME)]
 
+    #: how long the certificates exported from Windows are good for
+    CA_FRESH_DAYS = 7
+
     def _export_ca(self):
+        """The trusted Windows certificates for the program, exported at most once
+        a week.
+
+        The export asks PowerShell as well (it is the only way to see the machine
+        and group-policy stores), and starting PowerShell costs a second or two of
+        the computer's time. Doing that at every start was paying it for a list
+        that changes a few times a year, so the file is reused while it is fresh.
+        """
         path = os.path.join(CONFIG_DIR, net.CA_NAME)
         try:
-            if net.export_windows_roots(path) and \
+            try:
+                age = time.time() - os.path.getmtime(path)
+                fresh = os.path.getsize(path) > 0 and age < self.CA_FRESH_DAYS * 86400
+            except OSError:
+                fresh = False
+            if (fresh or net.export_windows_roots(path)) and \
                     not net._INSTALLED["how"].startswith("truststore"):
                 net.install(self._ca_files())
         except Exception:                                    # noqa: BLE001
@@ -13061,6 +13190,20 @@ class GyraCorePrimerApp(ctk.CTk):
                 elif c.fix.kind in ("pip", "apt"):
                     ghost_button(row, "Zainstaluj", lambda f=c.fix: self.install([f]),
                                  width=W).pack(side="right", padx=(BTN_GAP, 12))
+                    if not c.required:
+                        # An optional package is not part of "install everything
+                        # missing" unless it is ticked here - otherwise "optional"
+                        # would mean nothing. Its own button above installs it on
+                        # its own. Ticking changes no layout, so no cover is needed.
+                        box = ctk.CTkCheckBox(
+                            row, text=tr("razem z resztą"), font=_font(11),
+                            fg_color=BRAND, hover_color=BRAND_H, text_color=MUTED,
+                            checkbox_width=18, checkbox_height=18, width=1)
+                        if self._env_bulk.get(c.key, False):
+                            box.select()
+                        box.configure(command=lambda k=c.key, b=box:
+                                      self._env_bulk.__setitem__(k, bool(b.get())))
+                        box.pack(side="right", padx=(BTN_GAP, 0))
                 elif c.fix.kind == "data":
                     ghost_button(row, "Ustaw", lambda: self.show("data"), width=W).pack(
                         side="right", padx=(BTN_GAP, 12))
@@ -13128,8 +13271,15 @@ class GyraCorePrimerApp(ctk.CTk):
         return ok
 
     def install_missing(self):
-        fixes = [c.fix for c in self.checks if not c.ok and c.fix and c.fix.kind in
-                 ("pip", "apt", "blast")]
+        """Everything the program needs - plus the optional packages that are ticked.
+
+        An optional package stays out of this unless its box on the row is ticked:
+        it is not needed for the program to compute, and it has a button of its own
+        right there.
+        """
+        fixes = [c.fix for c in self.checks
+                 if not c.ok and c.fix and c.fix.kind in ("pip", "apt", "blast")
+                 and (c.required or self._env_bulk.get(c.key, False))]
         if not fixes:
             missing_data = [c for c in self.checks if not c.ok and c.required]
             if missing_data:
@@ -13292,6 +13442,11 @@ class GyraCorePrimerApp(ctk.CTk):
             "anything; you save the PDF with the browser's “Print” button."),
             font=_font(11), text_color=MUTED, justify="left", anchor="w",
             wraplength=300)).pack(side="left", fill="x", expand=True, padx=(12, 0))
+        self.doc_msg = fitwrap(ctk.CTkLabel(c, text="", font=_font(11),
+                                            text_color=MUTED, justify="left", anchor="w",
+                                            wraplength=300))
+        if self._handbook:
+            self._handbook_note(self._handbook)
         fitwrap(ctk.CTkLabel(c, text=L(methods.STATUS[0], methods.STATUS[1]),
                              font=_font(11), text_color=WARN, justify="left",
                              anchor="w", wraplength=300)).pack(fill="x", padx=24,
@@ -13815,13 +13970,45 @@ class GyraCorePrimerApp(ctk.CTk):
                 APP_NAME, ("Dane są gotowe.\n\n" if not missing else
                            "Operacja zakończona, ale czegoś brakuje.\n\n") + "\n".join(lines))
 
+    #: what each entry of "What is on the disk" is missing, and what fetches it
+    DS_FIX = {"index": ("Pobierz dane organizmu", False),
+              "rna_db": ("Pobierz i zbuduj bazę RNA", True),
+              "genome_db": ("Pobierz i zbuduj bazę genomową", True)}
+    DS_BTN_W = 230
+
+    def _ds_action(self, it):
+        """The button for an entry that is missing: its label and what it does.
+
+        The page used to only report what was not there. Everything it reports
+        can be fetched from here — and a BLAST database cannot be built at all
+        without working BLAST+, so that one leads to "Environment" instead.
+        """
+        label, needs_blast = self.DS_FIX.get(it["key"], ("", False))
+        if not label:
+            return "", None, ""
+        if needs_blast:
+            from gyracore_primer.system import blast
+            ok, why = blast.works(self.cfg)
+            if not ok:
+                return (tr("Napraw w „Środowisku”"), lambda: self.show("env"),
+                        why or tr("brakuje BLAST+ — bez niego bazy nie da się zbudować"))
+            return label, (lambda g=(it["key"] == "genome_db"):
+                           self._prepare_blast_only(g)), ""
+        if "egzonów" in it.get("detail", ""):
+            label = "Dodaj egzony (GFF)"
+        return label, lambda: self._prepare(
+            download=True, folder=self.cfg.get("local_folder") or self._default_data()), ""
+
     def _render_ds(self, res, rows, files, partial):
         for w in self.ds_box.winfo_children():
             w.destroy()
         for it in rows:
             r = ctk.CTkFrame(self.ds_box, fg_color=CARD2, corner_radius=10)
             r.pack(fill="x", pady=3)
-            state = "ok" if it["ok"] else ("error" if it["required"] else "warn")
+            label, action, blocked = ("", None, "") if it["ok"] else self._ds_action(it)
+            # red also for something optional that cannot be fetched at all: a gap the
+            # user can fill and one they cannot are not the same thing
+            state = "ok" if it["ok"] else ("error" if (it["required"] or blocked) else "warn")
             sym, col = {"ok": ("✓", OK), "warn": ("!", WARN), "error": ("✕", BAD)}[state]
             ctk.CTkLabel(r, text=sym, font=_font(16, "bold"), text_color=col, width=28).pack(
                 side="left", padx=(10, 4), pady=8)
@@ -13831,15 +14018,16 @@ class GyraCorePrimerApp(ctk.CTk):
                          font=_font(13, "bold"), text_color=INK, anchor="w").pack(fill="x")
             ctk.CTkLabel(tx, text=it["detail"], font=_font(12), text_color=MUTED,
                          anchor="w").pack(fill="x")
+            if blocked:
+                fitwrap(ctk.CTkLabel(tx, text=blocked, font=_font(11), text_color=BAD,
+                                     anchor="w", justify="left",
+                                     wraplength=300)).pack(fill="x")
             if it.get("path"):
                 ctk.CTkLabel(tx, text=it["path"], font=_font(10, mono=True), text_color=MUTED,
                              anchor="w").pack(fill="x")
-            if it["key"] == "index" and it.get("path") and not it["ok"] and \
-                    "egzonów" in it.get("detail", ""):
-                primary_button(r, "Dodaj egzony (GFF)",
-                               lambda: self._prepare(download=True,
-                                                     folder=self.cfg.get("local_folder")),
-                               width=170).pack(side="right", padx=10)
+            if action is not None:
+                mk = ghost_button if blocked else primary_button
+                mk(r, label, action, width=self.DS_BTN_W).pack(side="right", padx=10)
             if it.get("size_mb"):
                 sz = it["size_mb"]
                 ctk.CTkLabel(r, text=f"{sz / 1000:.2f} GB" if sz >= 1000 else f"{sz:.0f} MB",

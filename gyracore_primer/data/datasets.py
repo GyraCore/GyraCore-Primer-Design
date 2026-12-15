@@ -25,8 +25,11 @@ import json
 import os
 import re
 import shutil
+import sys
 import sqlite3
 import subprocess
+
+from gyracore_primer.system import proc
 import time
 import urllib.request
 import zlib
@@ -888,7 +891,7 @@ def blast_db_info(db: str) -> Optional[dict]:
 
 def _blast_db_info(db: str) -> Optional[dict]:
     try:
-        r = subprocess.run(["blastdbcmd", "-db", db, "-info"], capture_output=True,
+        r = proc.run(["blastdbcmd", "-db", db, "-info"], capture_output=True,
                            text=True, timeout=60)
     except Exception:                                        # noqa: BLE001
         return None
@@ -913,7 +916,7 @@ def blast_db_has_seqids(db: str, probe: Optional[str] = None) -> bool:
 def _has_seqids(db: str) -> bool:
     # the first accession from the database — we read one line only and end blastdbcmd
     try:
-        p = subprocess.Popen(["blastdbcmd", "-db", db, "-entry", "all", "-outfmt", "%a"],
+        p = proc.popen(["blastdbcmd", "-db", db, "-entry", "all", "-outfmt", "%a"],
                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
         first = (p.stdout.readline() or "").strip()
         p.kill()
@@ -924,12 +927,72 @@ def _has_seqids(db: str) -> bool:
     return bool(first) and not re.match(r"^(BL_ORD_ID|No ID|N/A)|^\d+$", first, re.I)
 
 
+def _build_blast_db_via_file(fasta_gz: str, out_base: str, title: str, cb: Progress,
+                             cancel) -> str:
+    """The same database, built from a file instead of a pipe — for Windows.
+
+    Feeding the FASTA into makeblastdb's standard input works on Linux and
+    macOS. On Windows the same call came back as "BLAST options error: Please
+    provide a database name using -out", although -out was there and not empty:
+    that message appears when makeblastdb sees no name at all, so something
+    between the program and makeblastdb was eating arguments. With a file there
+    is nothing to eat: makeblastdb opens it by itself. It costs the room for the
+    unpacked FASTA for the time of the build (about 0.5 GB for RNA, a few GB for
+    a genome), which is checked first and given back afterwards.
+    """
+    tmp = out_base + ".input.fna"
+    os.makedirs(os.path.dirname(tmp) or ".", exist_ok=True)
+    need = max(os.path.getsize(fasta_gz) * 4, 200 * 1024 * 1024) / 1e9
+    free = disk_free_gb(os.path.dirname(tmp) or ".")
+    if 0 <= free < need:
+        raise RuntimeError(f"Za mało miejsca na dysku: trzeba ok. {need:.1f} GB na "
+                           f"rozpakowany plik, wolne {free:.1f} GB")
+    name = os.path.basename(out_base)
+    try:
+        total = os.path.getsize(fasta_gz) or 1
+        with open(fasta_gz, "rb") as raw, open(tmp, "wb") as dst:
+            src = gzip.GzipFile(fileobj=raw) if fasta_gz.endswith(".gz") else raw
+            while True:
+                if cancel is not None and cancel.is_set():
+                    raise CancelledError("przerwano budowę bazy BLAST")
+                chunk = src.read(1 << 22)
+                if not chunk:
+                    break
+                dst.write(chunk)
+                _say(cb, f"Przygotowuję plik dla bazy {name} …",
+                     min(raw.tell() / total * 0.5, 0.5))
+        cmd = ["makeblastdb", "-in", tmp, "-dbtype", "nucl", "-parse_seqids",
+               "-title", title, "-out", out_base, "-max_file_sz", "2GB"]
+        _say(cb, f"Buduję bazę BLAST {name} …", 0.5)
+        r = proc.run(cmd, capture_output=True, text=True)
+        if r.returncode != 0:
+            err = ((r.stderr or "") + (r.stdout or "")).strip()
+            raise RuntimeError("makeblastdb: " + (err[-300:] or f"kod wyjścia {r.returncode}")
+                               + "\npolecenie: " + " ".join(cmd))
+    finally:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+    _say(cb, f"Baza BLAST gotowa: {out_base}", 1.0)
+    return out_base
+
+
 def build_blast_db(fasta_gz: str, out_base: str, title: str, cb: Progress = None,
                    cancel=None) -> str:
     """makeblastdb -parse_seqids z pliku FASTA (.gz czytany strumieniowo)."""
     if not shutil.which("makeblastdb"):
         raise RuntimeError("Brak programu makeblastdb (sudo apt install ncbi-blast+)")
     os.makedirs(os.path.dirname(out_base) or ".", exist_ok=True)
+    # Every argument has to be a non-empty string: an empty one for -out or
+    # -title used to reach makeblastdb and come back as "BLAST options error",
+    # with nothing in the message saying which argument was wrong.
+    out_base = (out_base or "").strip()
+    if not out_base:
+        raise RuntimeError("makeblastdb: nie podano, gdzie zapisać bazę (pusta ścieżka)")
+    title = (title or "").strip() or os.path.basename(out_base)
+    if sys.platform == "win32":
+        return _build_blast_db_via_file(fasta_gz, out_base, title, cb, cancel)
     cmd = ["makeblastdb", "-in", "-", "-dbtype", "nucl", "-parse_seqids",
            "-title", title, "-out", out_base, "-max_file_sz", "2GB"]
     _say(cb, f"Buduję bazę BLAST {os.path.basename(out_base)} …", None)
@@ -939,7 +1002,7 @@ def build_blast_db(fasta_gz: str, out_base: str, title: str, cb: Progress = None
     # "ValueError: flush of closed file".
     import tempfile
     errf = tempfile.TemporaryFile()
-    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=errf)
+    child = proc.popen(cmd, stdin=proc.PIPE, stdout=proc.DEVNULL, stderr=errf)
     total = os.path.getsize(fasta_gz) or 1
     broken = False
     try:
@@ -947,14 +1010,14 @@ def build_blast_db(fasta_gz: str, out_base: str, title: str, cb: Progress = None
             src = gzip.GzipFile(fileobj=raw) if fasta_gz.endswith(".gz") else raw
             while True:
                 if cancel is not None and cancel.is_set():
-                    proc.kill()
-                    proc.wait()
+                    child.kill()
+                    child.wait()
                     raise CancelledError("przerwano budowę bazy BLAST")
                 chunk = src.read(1 << 22)
                 if not chunk:
                     break
                 try:
-                    proc.stdin.write(chunk)
+                    child.stdin.write(chunk)
                 except BrokenPipeError:          # makeblastdb finished earlier
                     broken = True
                     break
@@ -962,15 +1025,19 @@ def build_blast_db(fasta_gz: str, out_base: str, title: str, cb: Progress = None
                      min(raw.tell() / total, 0.99))
     finally:
         try:
-            proc.stdin.close()
+            child.stdin.close()
         except (BrokenPipeError, OSError, ValueError):
             pass
-    rc = proc.wait()
+    rc = child.wait()
     errf.seek(0)
     err = errf.read().decode("utf-8", "replace")
     errf.close()
     if rc != 0 or broken:
-        raise RuntimeError("makeblastdb: " + (err.strip()[-300:] or f"kod wyjścia {rc}"))
+        # The command goes into the message: an options error says nothing about
+        # WHICH option, and without the command there is no way to tell from a
+        # user's screenshot.
+        raise RuntimeError("makeblastdb: " + (err.strip()[-300:] or f"kod wyjścia {rc}")
+                           + "\npolecenie: " + " ".join(cmd))
     _say(cb, f"Baza BLAST gotowa: {out_base}", 1.0)
     return out_base
 
