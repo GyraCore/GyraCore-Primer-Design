@@ -1810,6 +1810,68 @@ def dim_release():
         hide()
 
 
+def dim_for(win):
+    """Dims the program window for as long as `win` exists.
+
+    The dimming used to be given back only by the closing method of each dialog
+    (`_done`, `_close`). A window closed any other way - the system X button
+    without its own handler, a failure in the middle of building it, `destroy()`
+    from somewhere else - left the counter raised, and the semi-transparent cover
+    stayed over the program and swallowed every click. Tk reports every
+    destruction, so that is what gives the dimming back now.
+    """
+    dim_acquire()
+    state = {"on": True}
+
+    def off(e=None):
+        if e is not None and e.widget is not win:
+            return                               # a child widget, not the window itself
+        if state["on"]:
+            state["on"] = False
+            dim_release()
+    try:
+        win.bind("<Destroy>", off, add="+")
+    except tk.TclError:
+        off()
+    return off
+
+
+def popups_open():
+    """Is any dialog of the program actually on the screen?
+
+    Only windows with a title bar count. The program also keeps borderless ones
+    the whole time it runs (the expanded menu ready off screen, the dropdown
+    lists, the tooltips, the covers) — those are not what the dimming is for.
+    """
+    app = _root()
+    if app is None:
+        return False
+
+    def walk(w):
+        for c in w.winfo_children():
+            if isinstance(c, tk.Toplevel):
+                try:
+                    if c.winfo_viewable() and not c.wm_overrideredirect():
+                        return True
+                except tk.TclError:
+                    pass
+                if walk(c):
+                    return True
+        return False
+    try:
+        return walk(app)
+    except tk.TclError:
+        return False
+
+
+def dim_abandon():
+    """The dimming has nothing left to dim — it goes away and stops counting."""
+    _Dim.count = 0
+    cv, _Dim.cover = _Dim.cover, None
+    if cv is not None:
+        cv.close()
+
+
 def _raise_popups():
     """The pop-up windows above the dimming (in the order they were opened)."""
     app = _root()
@@ -1891,8 +1953,7 @@ class AppDialog(ctk.CTkToplevel):
                 self.transient(parent)
         except tk.TclError:
             pass
-        dim_acquire()                              # okno programu przyciemnione
-        self._dimmed = True
+        dim_for(self)                              # the program window dimmed
         self.deiconify()
         win_dark_titlebar(self)
         self.lift()
@@ -1913,10 +1974,7 @@ class AppDialog(ctk.CTkToplevel):
             self.grab_release()
         except tk.TclError:
             pass
-        self.destroy()
-        if getattr(self, "_dimmed", False):
-            self._dimmed = False
-            dim_release()
+        self.destroy()                       # <Destroy> gives the dimming back
         if prev is not None and prev is not self:
             try:
                 if prev.winfo_exists():
@@ -2096,8 +2154,7 @@ class DialogBase(ctk.CTkToplevel):
             self.transient(parent)
         except tk.TclError:
             pass
-        dim_acquire()                              # okno programu przyciemnione, nieklikalne
-        self._dimmed = True
+        dim_for(self)                              # the program window dimmed, unclickable
         self.deiconify()
         win_dark_titlebar(self)
         self.lift()
@@ -2155,10 +2212,7 @@ class DialogBase(ctk.CTkToplevel):
             _hush_resize(self)
         except tk.TclError:
             pass
-        self.destroy()
-        if getattr(self, "_dimmed", False):
-            self._dimmed = False
-            dim_release()
+        self.destroy()                       # <Destroy> gives the dimming back
 
 
 class OrderDialog(DialogBase):
@@ -3295,12 +3349,16 @@ class DimCover(tk.Toplevel):
     clicks and the scrolling (nothing beneath it can be clicked). It follows the
     program window (a move, a minimize)."""
 
+    #: checks of _follow (every 150 ms) with nothing to dim, after which it goes away
+    ORPHAN_TICKS = 12
+
     def __init__(self, master):
         super().__init__(master, bg="#05030B", highlightthickness=0, bd=0, cursor="watch")
         self.withdraw()
         self.overrideredirect(True)
         self._m = master
         self._alive = True
+        self._empty = 0
         try:
             self.attributes("-alpha", 0.6)
         except tk.TclError:
@@ -3321,7 +3379,14 @@ class DimCover(tk.Toplevel):
             m = self._m
             if m.state() == "iconic" or not m.winfo_viewable():
                 self.withdraw()
+                self._empty = 0                  # minimized: nothing can be seen anyway
             else:
+                # the last line of defence against a dimming nobody takes back: if there
+                # is no window left to dim, it must not go on swallowing clicks
+                self._empty = 0 if popups_open() else self._empty + 1
+                if self._empty >= self.ORPHAN_TICKS:
+                    dim_abandon()
+                    return
                 g = f"{m.winfo_width()}x{m.winfo_height()}+{m.winfo_rootx()}+{m.winfo_rooty()}"
                 if first or self.state() == "withdrawn" or tk.Wm.geometry(self) != g:
                     tk.Wm.geometry(self, g)
@@ -3349,7 +3414,7 @@ class ProgressDialog(ctk.CTkToplevel):
     BLAST databases). It can only be cancelled."""
 
     def __init__(self, master, title, on_cancel):
-        dim_acquire()                          # program przyciemniony i nieklikalny
+        dim_for(self)                          # the program dimmed and unclickable
         super().__init__(master)
         self._on_cancel = on_cancel
         self._t0 = time.time()
@@ -3458,8 +3523,7 @@ class ProgressDialog(ctk.CTkToplevel):
             self.grab_release()
         except tk.TclError:
             pass
-        self.destroy()
-        dim_release()
+        self.destroy()                       # <Destroy> gives the dimming back
 
 
 class ProjectDeleteDialog(DialogBase):
@@ -3897,6 +3961,8 @@ class GyraCorePrimerApp(ctk.CTk):
         self.checks = []
         #: optional packages ticked to go in with "install everything missing"
         self._env_bulk = {}
+        #: the documentation written in this run - a second click only opens it
+        self._handbook = ""
         self.cancel_event = threading.Event()
         self.busy = None                       # a description of the operation under way
         self.results = []                      # the list of gene dicts
@@ -8915,22 +8981,33 @@ class GyraCorePrimerApp(ctk.CTk):
         the user data folder, because the program folder in the installer version
         is read-only.
         """
-        folder = os.path.join(HOME, "docs")
-        try:
-            path = report.write_handbook(folder)
-        except OSError as e:
-            messagebox.showerror(APP_NAME, f"{tr('Nie udało się zapisać')}: {e}")
+        path = os.path.join(HOME, "docs", report.HANDBOOK_FILE)
+        if self._handbook == path and os.path.isfile(path):
+            env.open_path(path)                  # written in this run - just open it
             return
-        if messagebox.askyesno(APP_NAME, f"{tr('Zapisano')}:\n{path}\n\n"
-                               + L("Opis przechodzi narzędzie po narzędziu, krok po "
-                                   "kroku: co jest liczone, jakimi progami, jakim kodem "
-                                   "i na jakiej podstawie. PDF zapiszesz przyciskiem "
-                                   "„Drukuj” w przeglądarce. Otworzyć teraz?",
-                                   "The description goes tool by tool, step by step: "
-                                   "what is computed, with which thresholds, with which "
-                                   "code and on what basis. You save the PDF with the "
-                                   "browser's “Print” button. Open it now?")):
-            env.open_path(path)
+
+        def build():
+            try:
+                made = report.write_handbook(os.path.dirname(path))
+            except OSError as e:
+                messagebox.showerror(APP_NAME, f"{tr('Nie udało się zapisać')}: {e}",
+                                     parent=self)
+                return
+            self._handbook = made
+            self._handbook_note(made)
+            env.open_path(made)
+
+        self._covered_ui(build, page="about")
+
+    def _handbook_note(self, path):
+        """Where the documentation was saved - under the button, instead of a dialog
+        that would have to be clicked away before anything opened."""
+        try:
+            self.doc_msg.configure(text=f"{tr('Zapisano')}: {path}")
+            if not self.doc_msg.winfo_manager():
+                self.doc_msg.pack(fill="x", padx=24, pady=(0, 10))
+        except (AttributeError, tk.TclError):
+            pass
 
     def _run_audit(self, tool):
         """The reviewer pack: what this set was computed with.
@@ -13316,6 +13393,11 @@ class GyraCorePrimerApp(ctk.CTk):
             "anything; you save the PDF with the browser's “Print” button."),
             font=_font(11), text_color=MUTED, justify="left", anchor="w",
             wraplength=300)).pack(side="left", fill="x", expand=True, padx=(12, 0))
+        self.doc_msg = fitwrap(ctk.CTkLabel(c, text="", font=_font(11),
+                                            text_color=MUTED, justify="left", anchor="w",
+                                            wraplength=300))
+        if self._handbook:
+            self._handbook_note(self._handbook)
         fitwrap(ctk.CTkLabel(c, text=L(methods.STATUS[0], methods.STATUS[1]),
                              font=_font(11), text_color=WARN, justify="left",
                              anchor="w", wraplength=300)).pack(fill="x", padx=24,

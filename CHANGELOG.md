@@ -41,6 +41,24 @@ instaluje razem z potrzebnymi. Własny przycisk „Zainstaluj" przy pozycji dzia
 jak dotąd. Przy opcjonalnym brakującym pakiecie widać „nie zainstalowano"
 zamiast surowego `ModuleNotFoundError`.
 
+**Ciemna zasłona, której nie dało się kliknąć.** Przyciemnienie okna pod
+oknami dialogowymi oddawało każde okno swoją własną metodą zamykania. Okno
+zamknięte inaczej — krzyżykiem bez własnej obsługi, błędem w trakcie budowania,
+`destroy()` z innego miejsca — zostawiało licznik podniesiony, a półprzezroczysta
+zasłona zostawała nad programem i łykała wszystkie kliknięcia. Teraz
+przyciemnienie jest związane z istnieniem okna (`dim_for`), więc wraca przy
+każdym sposobie zamknięcia, a sama zasłona ma ostatnie zabezpieczenie: jeśli
+przez ~1,8 s nie ma czego przyciemniać, znika sama. Sprawdzone na działającym
+oknie: zasłona trzyma się przy otwartym dialogu, znika po `destroy()` bez
+obsługi i znika sama, gdy nikt jej nie oddał.
+
+**„Dokumentacja" otwiera dokumentację, a nie pytanie.** Każde kliknięcie
+budowało plik od nowa i pytało, czy go otworzyć. Teraz pierwsze kliknięcie
+buduje go pod zasłoną wczytywania i od razu otwiera, a następne tylko otwierają
+gotowy plik; ścieżka zapisu jest pod przyciskiem zamiast w okienku, które
+trzeba odklikać. Zmierzone na działającym oknie: trzy kliknięcia to jedno
+budowanie i trzy otwarcia.
+
 **Pobrany plik da się sprawdzić.** Do każdego wydania dołączany jest
 `SHA256SUMS.txt` z sumami kontrolnymi `.exe` i `.AppImage`, a paczki dostają
 poświadczenie budowy GitHuba (`gh attestation verify <plik> --repo
