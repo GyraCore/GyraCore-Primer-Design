@@ -121,6 +121,23 @@ def _handbook() -> str:
     raise RuntimeError(f"the documentation in the package is from another version ({path})")
 
 
+def _optional_packages() -> str:
+    """The optional packages the user may add to an installed copy.
+
+    It never fails: they are optional. It is here because this is the only place
+    that looks INSIDE the built program - without it there is no way to tell
+    whether what the user downloaded through the "Environment" page is actually
+    visible to the program that is supposed to use it.
+    """
+    from gyracore_primer.system import pypkg
+    pypkg.enable()
+    try:
+        import RNA
+        return f"ViennaRNA {getattr(RNA, '__version__', '?')} (from {pypkg.TARGET})"
+    except ImportError:
+        return "ViennaRNA: not installed (optional)"
+
+
 CHECKS: List[Tuple[str, Callable[[], str]]] = [
     ("primer3-py", _primer3),
     ("biopython", _biopython),
@@ -131,6 +148,7 @@ CHECKS: List[Tuple[str, Callable[[], str]]] = [
     ("own files", _own_files),
     ("code excerpts", _code_excerpts),
     ("documentation", _handbook),
+    ("optional packages", _optional_packages),
 ]
 
 

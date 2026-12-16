@@ -54,7 +54,7 @@ Every release carries `SHA256SUMS.txt` — the checksums of the `.exe` and the
 `.AppImage`. Compare the file you downloaded with the line for it:
 
 ```powershell
-Get-FileHash .\GyraCore_Primer_Design-4.8.3-setup.exe -Algorithm SHA256
+Get-FileHash .\GyraCore_Primer_Design-<version>-setup.exe -Algorithm SHA256
 ```
 
 ```bash
@@ -66,7 +66,7 @@ in which repository and from which commit produced the file. With
 [GitHub CLI](https://cli.github.com) installed:
 
 ```bash
-gh attestation verify GyraCore_Primer_Design-4.8.3-setup.exe --repo GyraCore/GyraCore-Primer-Design
+gh attestation verify GyraCore_Primer_Design-<version>-setup.exe --repo GyraCore/GyraCore-Primer-Design
 ```
 
 Neither replaces a publisher certificate: Windows will still warn that it cannot
@@ -86,9 +86,11 @@ The specificity check needs BLAST+ (NCBI) — the program downloads it for you o
 The ready-made packages do not contain ViennaRNA. Its license forbids redistributing it
 for a fee, while the GPL gives everyone who receives this program the right to pass it on
 for a fee — so the two cannot travel in one package, whatever this program costs (nothing).
-Without it the program works and skips the template accessibility test. Installed from
-source, `pip` installs it along with the other packages: there the two meet on the user's
-own machine, and nothing is being redistributed.
+Without it the program works and skips the template accessibility test. The
+“Environment” page has a button that fetches it from PyPI into your own folder (no
+administrator rights needed), and installed from source `pip` installs it along with the
+other packages. Either way the two meet on the user's own machine and nothing is being
+redistributed.
 
 ### From source (for people who develop the program)
 

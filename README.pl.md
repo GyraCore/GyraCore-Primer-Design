@@ -55,7 +55,7 @@ Do każdego wydania dołączony jest `SHA256SUMS.txt` — sumy kontrolne `.exe`
 i `.AppImage`. Porównaj pobrany plik z odpowiadającą mu linią:
 
 ```powershell
-Get-FileHash .\GyraCore_Primer_Design-4.8.3-setup.exe -Algorithm SHA256
+Get-FileHash .\GyraCore_Primer_Design-<wersja>-setup.exe -Algorithm SHA256
 ```
 
 ```bash
@@ -67,7 +67,7 @@ w którym repozytorium i z którego commita wyprodukował dany plik. Przy
 zainstalowanym [GitHub CLI](https://cli.github.com):
 
 ```bash
-gh attestation verify GyraCore_Primer_Design-4.8.3-setup.exe --repo GyraCore/GyraCore-Primer-Design
+gh attestation verify GyraCore_Primer_Design-<wersja>-setup.exe --repo GyraCore/GyraCore-Primer-Design
 ```
 
 Żadne z tych dwóch nie zastępuje certyfikatu wydawcy: Windows nadal ostrzeże, że
@@ -88,9 +88,10 @@ W gotowych paczkach nie ma ViennaRNA. Jej licencja zabrania rozpowszechniania je
 za opłatą, a GPL daje każdemu, kto dostanie ten program, prawo przekazać go dalej
 za opłatą — jedno z drugim nie może jechać w tej samej paczce, niezależnie od tego,
 ile kosztuje ten program (nic). Bez niej program działa i pomija test dostępności
-matrycy. Przy instalacji z kodu źródłowego `pip` instaluje ją razem z pozostałymi
-pakietami: tam obie rzeczy spotykają się na komputerze użytkownika i nic nie jest
-rozpowszechniane.
+matrycy. Na stronie „Środowisko” jest przycisk, który pobierze ją z PyPI do folderu
+użytkownika (bez uprawnień administratora), a przy instalacji z kodu źródłowego `pip`
+instaluje ją razem z pozostałymi pakietami. W obu przypadkach obie rzeczy spotykają się
+na komputerze użytkownika i nic nie jest rozpowszechniane.
 
 ### Z kodu źródłowego (dla rozwijających program)
 

@@ -4,6 +4,35 @@ Numeracja wersji: `MAJOR.MINOR.PATCH` (zmiana metodyki / nowe funkcje / poprawki
 Numer wersji jest w `gyracore_primer/version.py`; widać go w programie, w raportach HTML
 oraz w pliku `primers.json` każdego wyniku.
 
+## 4.8.4 — 2026-12-16
+**Czego zabrakło w 4.8.3** — wydanie 4.8.3 było już zbudowane, zanim te
+poprawki powstały.
+
+**ViennaRNA da się wreszcie pobrać przyciskiem — też z zainstalowanej paczki.**
+Zainstalowana kopia niesie własnego Pythona i nie ma pipa, więc dotąd przy tej
+pozycji stał tylko napis „uruchom program z kodu źródłowego”. To nie jest
+odpowiedź dla kogoś, kto zainstalował program kreatorem. Teraz jest przycisk
+„Zainstaluj”: program pobiera plik zbudowany dokładnie pod swojego Pythona
+i swój system, sprawdza sumę kontrolną z indeksu i rozpakowuje do folderu
+użytkownika — bez uprawnień administratora, tak samo jak pobiera BLAST+.
+Licencyjnie nic się nie zmienia: paczka programu **nadal nie niesie** ViennaRNA,
+bo jej nie wolno rozpowszechniać razem z programem; pobranie jej z własnego
+indeksu na własny komputer to nie jest rozpowszechnianie — dokładnie to samo
+dzieje się przy instalacji z kodu źródłowego. Sprawdzone na zbudowanej paczce:
+przed pobraniem `ViennaRNA: not installed`, po pobraniu
+`ViennaRNA 2.8.0 (from ~/.local/share/gyracore-primer-design/packages)`,
+a sama biblioteka liczy strukturę: `(((...(((...)))...))) −7,00 kcal/mol`.
+
+**Wyjaśnienia przy pozycjach środowiska były po polsku także w wersji
+angielskiej.** Tekst obok pozycji szedł na ekran bez tłumaczenia. Teraz idzie
+przez `tr()`, a wiersz z przyciskiem też pokazuje swoje wyjaśnienie — wcześniej
+widać je było tylko tam, gdzie przycisku nie było.
+
+**Polskie znaki w notce wydania.** Sekcja o sprawdzaniu pobranego pliku
+poszła na stronę wydania bez ogonków („kazdego”, „poswiadczenie”) — pisałem
+ją ASCII, kiedy naprawiałem przepływ pracy, i tak zostało. Treść jest
+UTF-8, więc nic tego nie wymuszało.
+
 ## 4.8.3 — 2026-12-15
 **Cztery usterki wersji z instalatora — każda potwierdzona na zbudowanej paczce.**
 

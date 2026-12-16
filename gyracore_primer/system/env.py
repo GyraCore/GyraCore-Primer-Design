@@ -54,7 +54,7 @@ SYS_TOOLS = [
 
 @dataclass
 class Fix:
-    kind: str                         # "pip" | "apt" | "blast" | "data" | "info"
+    kind: str              # "pip" | "apt" | "wheel" | "blast" | "data" | "info"
     packages: List[str] = field(default_factory=list)
     hint: str = ""
 
@@ -64,6 +64,8 @@ class Fix:
             return f"{sys.executable} -m pip install " + " ".join(self.packages)
         if self.kind == "apt":
             return "sudo apt-get install -y " + " ".join(self.packages)
+        if self.kind == "wheel":
+            return "GyraCore: pobierz " + " ".join(self.packages) + " z PyPI (bez administratora)"
         if self.kind == "blast":
             return "GyraCore: pobierz BLAST+ z serwera NCBI (bez administratora)"
         return self.hint
@@ -265,14 +267,19 @@ def run_checks(cfg: dict, info: PlatformInfo) -> List[Check]:
             if not FROZEN:
                 fix = Fix("pip", [pipname])
             elif mod == "RNA":
-                # The .exe / AppImage do not carry ViennaRNA: its licence forbids
+                # The .exe / AppImage do not CARRY ViennaRNA: its licence forbids
                 # redistributing it for a fee, while the GPL grants every recipient
                 # the right to pass this program on for a fee - the two cannot be in
-                # one package. Installed from source, the user installs it themselves.
-                fix = Fix("info", hint="ViennaRNA nie wchodzi do wersji instalowanej "
-                                       "z paczki — program liczy bez niej i pomija test "
-                                       "dostępności matrycy. Żeby go mieć, uruchom program "
-                                       "z kodu źródłowego.")
+                # one package. Fetching it onto the user's own computer, from its own
+                # index, is something else entirely: nothing is being redistributed,
+                # exactly as when it is installed from source. So the installed copy
+                # has a button too - see system/pypkg.py.
+                fix = Fix("wheel", [pipname],
+                          hint="ViennaRNA nie jedzie w paczce programu (nie wolno jej "
+                               "rozpowszechniać razem z nim), ale program pobierze ją "
+                               "dla Ciebie z PyPI do Twojego folderu — bez uprawnień "
+                               "administratora. Bez niej program liczy wszystko poza "
+                               "testem dostępności matrycy.")
             else:
                 fix = Fix("info", hint="W wersji instalowanej z paczki pakiety są w środku "
                                        "programu — brak któregoś znaczy uszkodzoną "
