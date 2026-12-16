@@ -1831,7 +1831,9 @@ def dim_for(win):
             dim_release()
     try:
         win.bind("<Destroy>", off, add="+")
-    except tk.TclError:
+    except (tk.TclError, AttributeError):
+        # nothing to hang the dimming on - give it back at once rather than leave
+        # a cover nobody will ever remove
         off()
     return off
 
@@ -3414,8 +3416,10 @@ class ProgressDialog(ctk.CTkToplevel):
     BLAST databases). It can only be cancelled."""
 
     def __init__(self, master, title, on_cancel):
-        dim_for(self)                          # the program dimmed and unclickable
+        # the window first, the dimming after: dim_for binds to this window, and
+        # before super().__init__ there is no window to bind to
         super().__init__(master)
+        dim_for(self)                          # the program dimmed and unclickable
         self._on_cancel = on_cancel
         self._t0 = time.time()
         self._closing = False
@@ -4188,7 +4192,11 @@ class GyraCorePrimerApp(ctk.CTk):
     PROJECT_PAGES = ("pdata", "design", "results")
     #: the pages where things are computed — here we check whether a tool has what it needs
     TOOL_PAGES = ("design", "oligo", "cloning", "snp", "methyl", "dpcr")
+    #: the expanded menu: the starting width and the room its entries may claim.
+    #: "Genotypowanie SNP" did not fit in a fixed 250 px and was cut in half, so
+    #: the width is measured from the entries themselves (_sb_width_for_labels)
     SB_WIDE, SB_NARROW = 250, 88
+    SB_WIDE_MAX = 340
     #: the width of a button in a row of the "Environment" page — one for all of them,
     #: so that "Download BLAST+", "Choose a folder...", "Install" and "Set" are equal
     ENV_BTN_W = 150
@@ -4235,6 +4243,7 @@ class GyraCorePrimerApp(ctk.CTk):
         rail.grid_propagate(False)
         rail.pack_propagate(False)
         self.sb = self.sb_space = rail
+        self.SB_WIDE = self._sb_width_for_labels()
         inner = ctk.CTkFrame(rail, fg_color=NAVY, corner_radius=0, width=self.SB_WIDE)
         inner.pack_propagate(False)
         inner.place(x=0, y=0, relheight=1)
@@ -4597,6 +4606,27 @@ class GyraCorePrimerApp(ctk.CTk):
             return "break"                             # nie oddajemy zdarzenia dalej
         for seq in ("<MouseWheel>", "<Button-4>", "<Button-5>"):
             widget.bind(seq, wheel, add="+")
+
+    #: what an entry takes besides its text: the outer padding, the icon tile and
+    #: the gap between the tile and the text, plus room for the scrollbar
+    SB_ITEM_CHROME = 20 + 48 + 24 + 8 + 12 + 12     # the last 12: room to spare
+
+    def _sb_width_for_labels(self):
+        """How wide the expanded menu has to be for its longest entry.
+
+        A fixed width cut "Genotypowanie SNP" in half. Measuring the entries
+        means a new one - or a longer translation - cannot be clipped either.
+        """
+        try:
+            import tkinter.font as tkfont
+            f = _font(14)
+            measure = tkfont.Font(root=self, family=f.cget("family"),
+                                  size=f.cget("size")).measure
+            widest = max(measure(tr(label)) for _k, label in self.NAV_ITEMS)
+        except (tk.TclError, ValueError):
+            return type(self).SB_WIDE
+        return max(type(self).SB_WIDE,
+                   min(self.SB_WIDE_MAX, int(widest) + self.SB_ITEM_CHROME))
 
     def _sb_item(self, parent, image, label, command, tip=True, child=False):
         """A bar entry: a tile with an icon (always visible) + the label beside it.
@@ -11649,7 +11679,16 @@ class GyraCorePrimerApp(ctk.CTk):
         self.cancel_event.clear()
         gc.collect()                       # the Tk garbage is cleaned up in the window thread, not in the worker one
         self._close_progress()
-        self._pdlg = ProgressDialog(self, what[:1].upper() + what[1:], self._cancel_data)
+        try:
+            self._pdlg = ProgressDialog(self, what[:1].upper() + what[1:], self._cancel_data)
+        except Exception:                                    # noqa: BLE001
+            # The work matters more than the window that shows it. A fault here
+            # used to stop the download before it started, leaving the program
+            # "busy" for good and the user with no sign that anything had
+            # happened - see 4.8.5 in CHANGELOG.md.
+            import traceback
+            traceback.print_exc()
+            self._pdlg = None
         return True
 
     def _close_progress(self):
@@ -13173,12 +13212,12 @@ class GyraCorePrimerApp(ctk.CTk):
                                  justify="left", wraplength=300)).pack(fill="x")
             fitwrap(ctk.CTkLabel(tx, text=c.detail, font=_font(11), text_color=MUTED, anchor="w",
                                  justify="left", wraplength=300)).pack(fill="x")
-            # A row with a button also has something to explain (why ViennaRNA is not
-            # in the package, for instance). The explanation goes under the entry,
-            # because the right-hand side is taken by the button.
-            if not c.ok and c.fix and c.fix.hint and c.fix.kind in ("pip", "apt", "wheel"):
-                fitwrap(ctk.CTkLabel(tx, text=tr(c.fix.hint), font=_font(11),
-                                     text_color=MUTED, anchor="w", justify="left",
+            # Not a paragraph about what the library is, but the one thing worth
+            # knowing: which of the user's analyses this package is for.
+            for_what = self._needed_for(c)
+            if for_what:
+                fitwrap(ctk.CTkLabel(tx, text=for_what, font=_font(11), text_color=MUTED,
+                                     anchor="w", justify="left",
                                      wraplength=300)).pack(fill="x", pady=(2, 0))
             # one width for every button in these rows and a fixed
             # gap: two buttons side by side must not touch or differ
@@ -13276,6 +13315,23 @@ class GyraCorePrimerApp(ctk.CTk):
             self.show("data" if self._problems.get("data")
                       and not self._problems.get("env") else "env")
         return ok
+
+    def _needed_for(self, c):
+        """„Potrzebne do: Startery, Genotypowanie SNP” — or "" when it fits nothing
+        in particular (the window's own libraries, the certificates)."""
+        if c.ok or not c.fix or c.fix.kind not in ("pip", "apt", "wheel", "blast"):
+            return ""
+        names = dict(self.NAV_ITEMS)
+        tools = []
+        for pkg in (c.fix.packages or []):
+            for key in env.used_by(pkg):
+                if key not in tools:
+                    tools.append(key)
+        if c.fix.kind == "blast":
+            tools = [k for k in env.used_by("BLAST+") if k not in tools] + tools
+        if not tools:
+            return ""
+        return tr("Potrzebne do") + ": " + ", ".join(tr(names[k]) for k in tools if k in names)
 
     def install_missing(self):
         """Everything the program needs - plus the optional packages that are ticked.

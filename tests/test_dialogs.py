@@ -130,6 +130,33 @@ def test_the_dimming_stays_while_a_dialog_is_open(app):
 
 
 @needs_screen
+def test_every_dialog_opens_and_can_be_seen(app):
+    """Each window the program puts up must actually appear.
+
+    The progress window did not: it took the dimming before super().__init__(),
+    so there was nothing yet to bind the dimming to, __init__ raised
+    AttributeError, and the download that was supposed to follow never started.
+    The program only said "busy" on the next click. Nothing in the source tree
+    noticed, because no test had ever opened that window.
+    """
+    mod, w = app
+    made = []
+    for build in (
+        lambda: mod.ProgressDialog(w, "test", lambda: None),
+        lambda: mod.AppDialog(w, "Test", "test", "info", (("OK", True, True),)),
+    ):
+        d = build()
+        made.append(d)
+        _pump(w, 0.6)
+        assert d.winfo_exists(), f"{type(d).__name__} did not survive being built"
+        assert d.winfo_viewable(), f"{type(d).__name__} is not on the screen"
+    for d in made:
+        (d.close if hasattr(d, "close") else d.destroy)()
+    _pump(w, 1.0)
+    assert _dims(mod, w) == []
+
+
+@needs_screen
 def test_a_dimming_with_nothing_to_dim_goes_away(app):
     mod, w = app
     mod.dim_acquire()                # as if a dialog had failed while being built
@@ -197,3 +224,26 @@ def test_without_that_file_it_is_built_once_and_then_opened(app, monkeypatch):
 def _docs_dir():
     from gyracore_primer import paths
     return paths.DOCS
+
+
+@needs_screen
+def test_no_menu_entry_is_cut_off(app):
+    """The expanded menu must fit its longest entry — in both languages.
+
+    "Genotypowanie SNP" did not fit in the fixed 250 px and was cut in half on
+    the screen. The width is measured from the entries now, so this checks the
+    real widgets: what the longest label needs against the room a label gets.
+    """
+    import tkinter.font as tkfont
+    from gyracore_primer import i18n
+    mod, w = app
+    f = mod._font(14)
+    measure = tkfont.Font(root=w, family=f.cget("family"), size=f.cget("size")).measure
+    texts = []
+    for _key, label in mod.GyraCorePrimerApp.NAV_ITEMS:
+        texts.append(label)                       # Polish — the keys of the dictionary
+        texts.append(i18n.EN.get(label, label))   # and its English version
+    widest = max(measure(x) for x in texts)
+    room = max(lbl.winfo_width() for lbl in w.nav_lbl.values())
+    assert room > 1, "the menu has not been drawn"
+    assert widest <= room, f"the longest entry needs {widest} px, a label gets {room} px"
