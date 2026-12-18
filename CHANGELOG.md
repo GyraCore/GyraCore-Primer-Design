@@ -5,6 +5,27 @@ Numer wersji jest w `gyracore_primer/version.py`; widać go w programie, w rapor
 oraz w pliku `primers.json` każdego wyniku.
 
 ## 4.8.8 — 2026-12-18
+**Spacja w nazwie folderu blokowała cały BLAST+ — to był ten błąd `-out`.**
+Twój zrzut z pełnym poleceniem rozstrzygnął sprawę: ścieżka to
+`…\\AppData\\Local\\GyraCore Primer Design\\…`, czyli **ze spacją**. Python składa
+wiersz poleceń dla Windows poprawnie (sprawdzone: `list2cmdline` otacza obie
+ścieżki cudzysłowami), ale programy NCBI na Windows sobie z taką spacją nie
+radzą — i `makeblastdb` zgłaszał „Please provide a database name using -out",
+choć `-out` było w poleceniu.
+
+To nie dotyczyło samej budowy bazy. Spację dostawały **wszystkie cztery**
+wywołania: `makeblastdb`, `blastdbcmd -info`, `blastdbcmd -entry all`
+i `blastn`. A że folder danych programu na Windows **zawsze** ma spację
+w nazwie, to na tamtym komputerze żadna baza nie mogła ani powstać, ani zostać
+odczytana — stąd „Dane i bazy" uparcie pokazujące brak.
+
+Teraz w argumentach nie ma już ani folderu, ani spacji: program uruchamia
+BLAST+ **w folderze bazy** i podaje same nazwy plików (`system/blast.py`,
+`local()`), a tytuł bazy idzie bez odstępów. Pięć testów pilnuje tego od
+strony, która by to złapała: że żaden argument podany BLAST+ nie zawiera
+spacji, i że w folderze o nazwie `GyraCore Primer Design` baza buduje się,
+czyta przez `blastdbcmd` i da się w niej wyszukiwać.
+
 **Połączenie, które tylko ogląda certyfikat, nie będzie już proponować
 zepsutych protokołów.** Gdy program trafi na błąd certyfikatu (antywirus, sieć
 uczelni), otwiera połączenie wyłącznie po to, żeby **odczytać** przedstawiony

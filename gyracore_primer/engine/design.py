@@ -1241,23 +1241,30 @@ def run_blast_sites(primers: Dict[str, str], db: str, a, timeout: Optional[int] 
         return {}, {}, "skipped_no_blastn (sudo apt install ncbi-blast+)"
     if not _blast_db_exists(db):
         return {}, {}, f"blastn_error:brak bazy '{db}' (podaj sciezke BEZ rozszerzenia)"
-    qfa = tempfile.NamedTemporaryFile("w", suffix=".fa", delete=False)
-    out = tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False)
+    # The files go next to the database and only their bare names reach blastn,
+    # with that folder as the working directory: NCBI's programs on Windows do
+    # not cope with a space in an argument, and the program's data folder has one
+    # ("GyraCore Primer Design"). See system/blast.py local().
+    from gyracore_primer.system import blast
+    where, db_name = blast.local(db)
+    qfa = tempfile.NamedTemporaryFile("w", suffix=".fa", delete=False, dir=where or None)
+    out = tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False, dir=where or None)
     out.close()
     try:
         for pid, s in primers.items():
             qfa.write(f">{pid}\n{s}\n")
         qfa.close()
         outfmt = "6 qseqid sseqid qstart qend qlen sstart send qseq sseq stitle"
-        cmd = ["blastn", "-task", "blastn-short", "-db", db, "-query", qfa.name,
-               "-outfmt", outfmt, "-out", out.name,
+        cmd = ["blastn", "-task", "blastn-short", "-db", db_name,
+               "-query", os.path.basename(qfa.name),
+               "-outfmt", outfmt, "-out", os.path.basename(out.name),
                "-word_size", str(a.blast_word_size),
                "-evalue", str(a.blast_evalue),
                "-dust", "no", "-soft_masking", "false",
                "-max_target_seqs", str(a.blast_max_targets),
                "-num_threads", str(a.blast_threads)]
         try:
-            res = proc.run(cmd, capture_output=True, text=True,
+            res = proc.run(cmd, capture_output=True, text=True, cwd=where or None,
                                  timeout=timeout or a.blast_timeout)
         except proc.TimeoutExpired:
             return {}, {}, "timeout"

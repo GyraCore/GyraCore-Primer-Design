@@ -891,8 +891,10 @@ def blast_db_info(db: str) -> Optional[dict]:
 
 def _blast_db_info(db: str) -> Optional[dict]:
     try:
-        r = proc.run(["blastdbcmd", "-db", db, "-info"], capture_output=True,
-                           text=True, timeout=60)
+        from gyracore_primer.system import blast
+        where, name = blast.local(db)
+        r = proc.run(["blastdbcmd", "-db", name, "-info"], capture_output=True,
+                           text=True, timeout=60, cwd=where or None)
     except Exception:                                        # noqa: BLE001
         return None
     if r.returncode != 0:
@@ -916,8 +918,11 @@ def blast_db_has_seqids(db: str, probe: Optional[str] = None) -> bool:
 def _has_seqids(db: str) -> bool:
     # the first accession from the database — we read one line only and end blastdbcmd
     try:
-        p = proc.popen(["blastdbcmd", "-db", db, "-entry", "all", "-outfmt", "%a"],
-                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        from gyracore_primer.system import blast
+        where, name = blast.local(db)
+        p = proc.popen(["blastdbcmd", "-db", name, "-entry", "all", "-outfmt", "%a"],
+                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+                             cwd=where or None)
         first = (p.stdout.readline() or "").strip()
         p.kill()
         p.wait()
@@ -961,10 +966,13 @@ def _build_blast_db_via_file(fasta_gz: str, out_base: str, title: str, cb: Progr
                 dst.write(chunk)
                 _say(cb, f"Przygotowuję plik dla bazy {name} …",
                      min(raw.tell() / total * 0.5, 0.5))
-        cmd = ["makeblastdb", "-in", tmp, "-dbtype", "nucl", "-parse_seqids",
-               "-title", title, "-out", out_base, "-max_file_sz", "2GB"]
+        from gyracore_primer.system import blast
+        where, db_name = blast.local(out_base)
+        cmd = ["makeblastdb", "-in", os.path.basename(tmp), "-dbtype", "nucl",
+               "-parse_seqids", "-title", blast.safe_title(title),
+               "-out", db_name, "-max_file_sz", "2GB"]
         _say(cb, f"Buduję bazę BLAST {name} …", 0.5)
-        r = proc.run(cmd, capture_output=True, text=True)
+        r = proc.run(cmd, capture_output=True, text=True, cwd=where or None)
         if r.returncode != 0:
             err = ((r.stderr or "") + (r.stdout or "")).strip()
             raise RuntimeError("makeblastdb: " + (err[-300:] or f"kod wyjścia {r.returncode}")

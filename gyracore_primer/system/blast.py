@@ -125,6 +125,35 @@ def forget() -> None:
     _PROBE.clear()
 
 
+def local(path: str) -> Tuple[str, str]:
+    """A path for BLAST+ split into (the folder to run in, the bare name).
+
+    NCBI's programs on Windows do not cope with a space in an argument, and the
+    program's own data folder always has one:
+    "%LOCALAPPDATA%\\GyraCore Primer Design". makeblastdb answered
+
+        BLAST options error: Please provide a database name using -out
+
+    with -out in the command and quoted exactly as Windows wants it. Every
+    BLAST+ call was hitting the same wall, which is why the databases could
+    never be built or read on that machine.
+
+    With the folder as the working directory and only bare names in the
+    arguments there is no space left to trip over, on any system and whatever
+    the user called their folder. A name with no folder in it (a database
+    reached through BLASTDB) is left alone.
+    """
+    folder = os.path.dirname(path)
+    if not folder:
+        return "", path
+    return os.path.abspath(folder), os.path.basename(path)
+
+
+def safe_title(title: str) -> str:
+    """A database title with no whitespace - for the same reason as `local`."""
+    return re.sub(r"[\s()]+", "_", (title or "").strip()).strip("_")
+
+
 def probe(d: str = "") -> Tuple[str, str]:
     """Does BLAST+ in this folder actually RUN? Returns (version, the reason it does not).
 
