@@ -11,7 +11,7 @@ authors:
   - name: "GyraCore"
 repository-code: "https://github.com/GyraCore/GyraCore-Primer-Design"
 license: GPL-3.0-or-later
-version: "4.8.4"
+version: "4.8.5"
 date-released: "2026-12-16"
 keywords:
   - RT-qPCR

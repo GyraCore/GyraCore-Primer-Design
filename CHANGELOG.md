@@ -4,6 +4,31 @@ Numeracja wersji: `MAJOR.MINOR.PATCH` (zmiana metodyki / nowe funkcje / poprawki
 Numer wersji jest w `gyracore_primer/version.py`; widać go w programie, w raportach HTML
 oraz w pliku `primers.json` każdego wyniku.
 
+## 4.8.5 — 2026-12-16
+**Pobieranie danych nie ruszało — mój błąd z 4.8.3.** Okno postępu brało
+przyciemnienie programu, zanim samo powstało (`dim_for(self)` przed
+`super().__init__()`), więc nie miało się do czego podpiąć i jego budowa
+kończyła się wyjątkiem. Skutek na ekranie: kliknięcie „Pobierz" nie pokazywało
+nic, wątek pobierania nigdy nie startował, a program zostawał oznaczony jako
+zajęty — przy drugim kliknięciu wyskakiwało tylko „Trwa: przygotowanie danych"
+i nic się nie działo. Dotyczyło 4.8.3 i 4.8.4. Teraz okno powstaje pierwsze,
+a przyciemnienie po nim. Dołożone dwa zabezpieczenia: `dim_for` oddaje
+przyciemnienie od razu, gdy nie ma się do czego podpiąć, a awaria okna postępu
+nie zatrzymuje już samej operacji — praca jest ważniejsza niż okienko, które ją
+pokazuje. Test otwiera teraz każde okno programu i sprawdza, że widać je na
+ekranie; tego testu wcześniej nie było i dlatego nikt tego nie złapał.
+
+**Zamiast wykładu — do czego to służy.** Przy brakujących pakietach na stronie
+„Środowisko” stał akapit tłumaczący, czym jest dana biblioteka. Teraz jest
+jedna linia z tym, co faktycznie przydatne: **„Potrzebne do: Startery,
+Genotypowanie SNP”** — czyli których analiz brak dotyczy. Lista bierze się
+z wymagań narzędzi, więc nie rozjedzie się z kodem.
+
+**„Genotypowanie SNP” nie mieści się w menu.** Rozwinięte menu miało na sztywno
+250 px i ucinało najdłuższą pozycję w połowie. Szerokość wylicza się teraz
+z samych pozycji, więc nowa pozycja ani dłuższe tłumaczenie też się nie utną.
+Test mierzy prawdziwe widżety w obu językach.
+
 ## 4.8.4 — 2026-12-16
 **Czego zabrakło w 4.8.3** — wydanie 4.8.3 było już zbudowane, zanim te
 poprawki powstały.

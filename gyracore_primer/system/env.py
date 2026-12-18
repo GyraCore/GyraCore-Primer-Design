@@ -122,6 +122,24 @@ TOOL_NEEDS = {
 }
 
 
+#: analyses that USE a package although they can compute without it. ViennaRNA
+#: folds the amplicon and the site around the primer: primer design uses it for
+#: the restriction profile, SNP genotyping through engine/assay.py.
+OPTIONAL_FOR = {"ViennaRNA": ("design", "snp")}
+
+
+def used_by(package: str) -> List[str]:
+    """Which analyses this package is for.
+
+    The Environment page says this instead of explaining what a library is: what
+    the user needs to know is whether a missing package concerns the work they
+    are doing.
+    """
+    out = [t for t, needs in TOOL_NEEDS.items() if any(p == package for _m, p in needs)]
+    out += [t for t in OPTIONAL_FOR.get(package, ()) if t not in out]
+    return out
+
+
 def tool_missing(tool: str, cfg: Optional[dict] = None) -> List[str]:
     """What is missing to RUN a given tool (empty = it can compute).
 
@@ -274,12 +292,7 @@ def run_checks(cfg: dict, info: PlatformInfo) -> List[Check]:
                 # index, is something else entirely: nothing is being redistributed,
                 # exactly as when it is installed from source. So the installed copy
                 # has a button too - see system/pypkg.py.
-                fix = Fix("wheel", [pipname],
-                          hint="ViennaRNA nie jedzie w paczce programu (nie wolno jej "
-                               "rozpowszechniać razem z nim), ale program pobierze ją "
-                               "dla Ciebie z PyPI do Twojego folderu — bez uprawnień "
-                               "administratora. Bez niej program liczy wszystko poza "
-                               "testem dostępności matrycy.")
+                fix = Fix("wheel", [pipname])
             else:
                 fix = Fix("info", hint="W wersji instalowanej z paczki pakiety są w środku "
                                        "programu — brak któregoś znaczy uszkodzoną "

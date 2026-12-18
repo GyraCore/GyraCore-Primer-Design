@@ -84,3 +84,4 @@ def test_the_smallest_size_does_not_exceed_the_screen(A, root):
         assert mw <= (r - l) and mh <= (b - t)
     finally:
         win.destroy()
+
