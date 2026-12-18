@@ -4,6 +4,36 @@ Numeracja wersji: `MAJOR.MINOR.PATCH` (zmiana metodyki / nowe funkcje / poprawki
 Numer wersji jest w `gyracore_primer/version.py`; widać go w programie, w raportach HTML
 oraz w pliku `primers.json` każdego wyniku.
 
+## 4.8.9 — 2026-12-18
+**Program na pulpicie zdalnym rysuje teraz dużo mniej.** Zgłoszenie brzmiało
+nietypowo: na laptopie chodzi dobrze, a na serwerze „tysiąc razy lepszym" —
+nie. Okazało się, że do serwera idzie połączenie **pulpitem zdalnym**, a wtedy
+moc tamtej maszyny nie ma nic do rzeczy: każde przerysowanie okna leci przez
+sieć. Płynne przewijanie prosiło o nową klatkę tak często, jak pozwalała pętla
+zdarzeń, więc jedno kliknięcie kółkiem zamieniało się w dziesiątki osobnych
+aktualizacji ekranu do wysłania.
+
+Przy ekranie zdalnym kółko przesuwa treść **jednym skokiem**, jak w zwykłym
+programie, a kręciołki ładowania obracają się czterokrotnie wolniej. Zmierzone
+na działającym oknie, to samo przewinięcie o 600 px (pięć kliknięć):
+
+| tryb | aktualizacji ekranu |
+|---|---|
+| lokalny | 104 |
+| zdalny | **5** |
+
+**Menu nie zmienia już szerokości przy zmianie języka.** Szerokość liczyła się
+z pozycji w bieżącym języku, więc po przełączeniu PL↔EN okno zmieniałoby
+szerokość paska. Teraz mierzone są oba języki naraz i wychodzi jedna szerokość
+— zgodnie z zasadą, że okno nie ma podskakiwać.
+
+Wykrywanie: na Windows `SM_REMOTESESSION` (to samo, czym mierzy się sesję
+pulpitu zdalnego), na Linuksie `SSH_CONNECTION` albo `DISPLAY` wskazujący na
+inną maszynę. Można to wymusić w obie strony zmienną `GYRACORE_REMOTE=1` lub
+`=0` — i tak właśnie oba tryby da się porównać na jednym komputerze. Zapis
+pomiarów (`GYRACORE_SCROLL_DEBUG=1`) mówi teraz również, w którym trybie
+powstał.
+
 ## 4.8.8 — 2026-12-18
 **Połączenie, które tylko ogląda certyfikat, nie będzie już proponować
 zepsutych protokołów.** Gdy program trafi na błąd certyfikatu (antywirus, sieć
