@@ -21,9 +21,45 @@ permissions:
   contents: read              # building writes nothing
 
 jobs:
+  # The tag says one version, the program carries another: that is how v4.8.5 came
+  # out with 4.8.4 files and v4.8.6 with 4.8.5 ones. Tagging before merging the
+  # version bump does it, and nothing noticed - the build happily put the OLD
+  # number on the files while the release page showed the NEW one. A published tag
+  # cannot be moved and a published release cannot be rebuilt, so the only cure is
+  # not to let it happen: this runs first and stops everything else.
+  version:
+    name: The tag and the program say the same version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1          # v7.0.1
+      - name: Compare the tag with gyracore_primer/version.py
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          python - <<'PY'
+          import os
+          import re
+          import sys
+          ref = os.environ["REF_NAME"]
+          src = open("gyracore_primer/version.py", encoding="utf-8").read()
+          ver = re.search(r'VERSION = "([^"]+)"', src).group(1)
+          if not ref.startswith("v"):
+              print(f"run by hand ({ref}) - the program says {ver}")
+              sys.exit(0)
+          tag = ref[1:]
+          if tag == ver:
+              print(f"OK: tag v{tag} = version.py {ver}")
+              sys.exit(0)
+          print(f"::error::the tag says {tag} and the program says {ver}. "
+                f"Bump gyracore_primer/version.py (and CITATION.cff and CHANGELOG.md) "
+                f"to {tag}, merge that, and tag the commit that carries it.")
+          sys.exit(1)
+          PY
+
   windows:
     name: Windows installer (.exe)
     runs-on: windows-latest
+    needs: version
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1          # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0      # v7.1.0
@@ -64,6 +100,7 @@ jobs:
   linux:
     name: AppImage (Linux)
     runs-on: ubuntu-22.04
+    needs: version
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1          # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0      # v7.1.0
