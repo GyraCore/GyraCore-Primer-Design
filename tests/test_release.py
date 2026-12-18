@@ -52,6 +52,29 @@ def test_the_version_number_matches_in_citation():
         "CITATION.cff ma inną wersję niż version.py"
 
 
+def _release_workflow():
+    with open(os.path.join(BASE, ".github", "workflows", "release.yml"),
+              encoding="utf-8") as fh:
+        return fh.read()
+
+
+def _tag_check_script(wf):
+    """The python the "version" job runs, taken out of its heredoc.
+
+    Read as text, not through a YAML library: PyYAML is not a dependency of this
+    program, and a test must not need one the users do not have.
+    """
+    import textwrap
+    head = wf.index("Compare the tag with gyracore_primer/version.py")
+    body = wf[wf.index("<<'PY'", head) + len("<<'PY'"):]
+    lines = []
+    for line in body.splitlines()[1:]:
+        if line.strip() == "PY":
+            break
+        lines.append(line)
+    return textwrap.dedent("\n".join(lines))
+
+
 def test_the_build_refuses_a_tag_that_does_not_match_the_version():
     """A tag set before the version bump was merged built the OLD code under the
     NEW number: v4.8.5 came out with 4.8.4 files, v4.8.6 with 4.8.5 ones. A
@@ -60,21 +83,17 @@ def test_the_build_refuses_a_tag_that_does_not_match_the_version():
     import subprocess
     import sys
     import tempfile
-    import yaml
-    with open(os.path.join(BASE, ".github", "workflows", "release.yml"),
-              encoding="utf-8") as fh:
-        wf = yaml.safe_load(fh.read())
-    jobs = wf["jobs"]
-    assert "version" in jobs, "no job comparing the tag with version.py"
+    wf = _release_workflow()
+    assert re.search(r"^  version:$", wf, re.M), "no job comparing the tag with version.py"
     for name in ("windows", "linux"):
-        assert "version" in (jobs[name].get("needs") or []), \
+        job = wf[wf.index(f"\n  {name}:"):]
+        job = job[:job.index("\n    steps:")]
+        assert re.search(r"^    needs: version$", job, re.M), \
             f"{name} builds without waiting for the version check"
 
-    step = [s for s in jobs["version"]["steps"]
-            if (s.get("name") or "").startswith("Compare")][0]
     script = os.path.join(tempfile.mkdtemp(), "check.py")
     with open(script, "w", encoding="utf-8") as fh:
-        fh.write(step["run"].split("<<'PY'", 1)[1].rsplit("PY", 1)[0])
+        fh.write(_tag_check_script(wf))
 
     def verdict(ref, ver):
         work = tempfile.mkdtemp()
