@@ -4,6 +4,24 @@ Numeracja wersji: `MAJOR.MINOR.PATCH` (zmiana metodyki / nowe funkcje / poprawki
 Numer wersji jest w `gyracore_primer/version.py`; widać go w programie, w raportach HTML
 oraz w pliku `primers.json` każdego wyniku.
 
+## 4.8.8 — 2026-12-18
+**Połączenie, które tylko ogląda certyfikat, nie będzie już proponować
+zepsutych protokołów.** Gdy program trafi na błąd certyfikatu (antywirus, sieć
+uczelni), otwiera połączenie wyłącznie po to, żeby **odczytać** przedstawiony
+certyfikat i pokazać Ci, kto go podpisał. Takie połączenie z założenia niczego
+nie weryfikuje — i to zostaje, bo o to w nim chodzi. Ale sam kontekst TLS
+dopuszczał też TLS 1.0 i 1.1, które są złamane; odmowa nic tu nie psuje.
+Minimum jest teraz zapisane wprost (TLS 1.2), zamiast polegać na domyślnej
+wartości, która zależy od wersji Pythona. Zgłoszone przez CodeQL
+(`py/insecure-protocol`) na `system/net.py`.
+
+Kontekst dostał własną nazwę (`inspect_context`), więc widać, do czego służy,
+i trzy testy pilnują: że minimum to TLS 1.2, że **nadal** niczego nie
+weryfikuje (inaczej przechwycone połączenie wywalałoby się zamiast pokazać
+certyfikat), i że `fetch_chain` nie buduje sobie kontekstu po swojemu.
+Sprawdzone na żywym połączeniu: łańcuch z pypi.org nadal czyta się w całości
+(3 certyfikaty).
+
 ## 4.8.7 — 2026-12-18
 **Numer na wydaniu nie zgadzał się z numerem w plikach — i już się nie zgodzi
 po cichu.** Tag postawiony **przed** zmergowaniem podbicia wersji budował stary
