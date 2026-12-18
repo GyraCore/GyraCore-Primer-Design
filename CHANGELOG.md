@@ -4,6 +4,31 @@ Numeracja wersji: `MAJOR.MINOR.PATCH` (zmiana metodyki / nowe funkcje / poprawki
 Numer wersji jest w `gyracore_primer/version.py`; widać go w programie, w raportach HTML
 oraz w pliku `primers.json` każdego wyniku.
 
+## 4.8.7 — 2026-12-18
+**Numer na wydaniu nie zgadzał się z numerem w plikach — i już się nie zgodzi
+po cichu.** Tag postawiony **przed** zmergowaniem podbicia wersji budował stary
+kod: strona wydania pokazywała nowy numer, a pliki w środku miały stary. Tak
+powstały dwa wydania o przesuniętym numerze:
+
+| wydanie | pliki w środku | co faktycznie niesie |
+|---|---|---|
+| v4.8.5 | 4.8.4 | to samo co v4.8.4 (ten sam commit) |
+| v4.8.6 | 4.8.5 | **ma** poprawkę pobierania danych z 4.8.5 |
+
+Opublikowanego tagu nie da się przesunąć, a wydania przebudować, więc tamte dwa
+zostają takie, jakie są — **v4.8.6 działa i niesie poprawkę pobierania**, tylko
+pliki w nim nazywają się 4.8.5. Numer 4.8.6 jest zajęty, dlatego to wydanie jest
+4.8.7: tag, `version.py`, `CITATION.cff` i nazwy plików mówią to samo.
+
+Żeby to się nie powtórzyło, budowa wydania zaczyna się teraz od sprawdzenia,
+czy tag zgadza się z `gyracore_primer/version.py`. Jeśli nie — **nic się nie
+buduje**, a komunikat mówi, co podbić i co zrobić po kolei. Sprawdzone na obu
+prawdziwych przypadkach: `v4.8.6` + wersja `4.8.5` oraz `v4.8.5` + wersja
+`4.8.4` zostają zatrzymane, a zgodna para przechodzi.
+
+**Kolejność przy wydawaniu** (ta sama, która zawiodła): najpierw podbij wersję
+i zmerguj, **potem** pobierz zmergowany `main` i dopiero na nim postaw tag.
+
 ## 4.8.5 — 2026-12-16
 **Pobieranie danych nie ruszało — mój błąd z 4.8.3.** Okno postępu brało
 przyciemnienie programu, zanim samo powstało (`dim_for(self)` przed

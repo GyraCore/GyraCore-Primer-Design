@@ -52,6 +52,45 @@ def test_the_version_number_matches_in_citation():
         "CITATION.cff ma inną wersję niż version.py"
 
 
+def test_the_build_refuses_a_tag_that_does_not_match_the_version():
+    """A tag set before the version bump was merged built the OLD code under the
+    NEW number: v4.8.5 came out with 4.8.4 files, v4.8.6 with 4.8.5 ones. A
+    published tag cannot be moved and a published release cannot be rebuilt, so
+    the build has to refuse such a pair instead."""
+    import subprocess
+    import sys
+    import tempfile
+    import yaml
+    with open(os.path.join(BASE, ".github", "workflows", "release.yml"),
+              encoding="utf-8") as fh:
+        wf = yaml.safe_load(fh.read())
+    jobs = wf["jobs"]
+    assert "version" in jobs, "no job comparing the tag with version.py"
+    for name in ("windows", "linux"):
+        assert "version" in (jobs[name].get("needs") or []), \
+            f"{name} builds without waiting for the version check"
+
+    step = [s for s in jobs["version"]["steps"]
+            if (s.get("name") or "").startswith("Compare")][0]
+    script = os.path.join(tempfile.mkdtemp(), "check.py")
+    with open(script, "w", encoding="utf-8") as fh:
+        fh.write(step["run"].split("<<'PY'", 1)[1].rsplit("PY", 1)[0])
+
+    def verdict(ref, ver):
+        work = tempfile.mkdtemp()
+        os.makedirs(os.path.join(work, "gyracore_primer"))
+        with open(os.path.join(work, "gyracore_primer", "version.py"), "w") as fh:
+            fh.write(f'VERSION = "{ver}"\n')
+        return subprocess.run([sys.executable, script], cwd=work, capture_output=True,
+                              text=True, env=dict(os.environ, REF_NAME=ref)).returncode
+
+    assert verdict("v4.8.6", "4.8.5") != 0, "it would build v4.8.6 out of 4.8.5 again"
+    assert verdict("v4.8.5", "4.8.4") != 0, "it would build v4.8.5 out of 4.8.4 again"
+    assert verdict(f"v{version.VERSION}", version.VERSION) == 0, \
+        "it stops a tag that does match the version"
+    assert verdict("main", version.VERSION) == 0, "a build by hand has no tag to compare"
+
+
 def test_the_version_is_described_in_the_changelog():
     with open(os.path.join(BASE, "CHANGELOG.md"), encoding="utf-8") as fh:
         ch = fh.read()
