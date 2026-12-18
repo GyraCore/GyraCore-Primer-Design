@@ -219,6 +219,23 @@ def _load_one_by_one(ctx, path: str) -> None:
 # ══════════════════════════════════════════════════════════════════════════════
 #  THE INTERCEPTING PROGRAM'S CERTIFICATE — reading it and trusting it knowingly
 # ══════════════════════════════════════════════════════════════════════════════
+def inspect_context() -> ssl.SSLContext:
+    """A TLS connection made to LOOK at the certificate the other side presents.
+
+    It cannot verify that certificate - that is the point: the program shows
+    what it found and lets the user decide. The protocol version is a different
+    matter. A bare SSLContext also offers TLS 1.0 and 1.1, which are broken, and
+    refusing them weakens nothing here. The default differs between Python
+    versions and builds, so this says it itself instead of relying on one
+    (CodeQL py/insecure-protocol).
+    """
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
+    return ctx
+
+
 def fetch_chain(host: str = TEST_HOST, port: int = 443, timeout: float = 10.0) -> List[bytes]:
     """The certificates the server (or an intercepting program) presents on a
     connection — to SHOW to the user. The connection serves only to read the
@@ -227,9 +244,7 @@ def fetch_chain(host: str = TEST_HOST, port: int = 443, timeout: float = 10.0) -
     leaf)."""
     # 1) Python ≥ 3.13: the full chain straight from TLS
     try:
-        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-        ctx.check_hostname = False
-        ctx.verify_mode = ssl.CERT_NONE
+        ctx = inspect_context()
         with socket.create_connection((host, port), timeout=timeout) as raw:
             with ctx.wrap_socket(raw, server_hostname=host) as tls:
                 if hasattr(tls, "get_unverified_chain"):
