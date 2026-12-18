@@ -110,7 +110,7 @@ jobs:
           find . -type f \( -name '*.exe' -o -name '*.AppImage' \) -print0 \
             | xargs -0 sha256sum | sed 's|\./[^/]*/||' > ../SHA256SUMS.txt
           cat ../SHA256SUMS.txt
-      - uses: actions/attest-build-provenance@43d14bc2b83dec42d39ecae14e916627a18bb661 # v3
+      - uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
         with:
           subject-path: 'artifacts/**/*.exe, artifacts/**/*.AppImage'
       - name: Release notes from the changelog
@@ -160,7 +160,7 @@ jobs:
       # This also means the tag must be pushed with git, not created from the
       # Releases page: a release made there is published at once, and the upload
       # that follows is refused.
-      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+      - uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           files: |
             artifacts/**/*
