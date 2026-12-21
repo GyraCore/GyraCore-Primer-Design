@@ -11625,6 +11625,10 @@ class GyraCorePrimerApp(ctk.CTk):
         def work():
             try:
                 self.q.put(("data_done", (self.bridge.scan(d), d)))
+            except datasets.CancelledError:
+                # the user pressed "Przerwij": that is not an error, and calling it
+                # one made a deliberate decision look like a fault
+                self.q.put(("data_cancelled", None))
             except Exception as e:                           # noqa: BLE001
                 self.q.put(("data_error", f"{type(e).__name__}: {e}"))
         threading.Thread(target=work, daemon=True).start()
@@ -12715,6 +12719,10 @@ class GyraCorePrimerApp(ctk.CTk):
                 f = self.bridge.prepare(folder, want_g, False, self._data_cb, self.cancel_event,
                                         org=o)
                 self.q.put(("data_done", (f, folder)))
+            except datasets.CancelledError:
+                # the user pressed "Przerwij": that is not an error, and calling it
+                # one made a deliberate decision look like a fault
+                self.q.put(("data_cancelled", None))
             except Exception as e:                           # noqa: BLE001
                 self.q.put(("data_error", f"{type(e).__name__}: {e}"))
         threading.Thread(target=work, daemon=True).start()
@@ -12772,6 +12780,10 @@ class GyraCorePrimerApp(ctk.CTk):
                 f = self.bridge.prepare(folder, want_g, download, self._data_cb,
                                         self.cancel_event, org=o)
                 self.q.put(("data_done", (f, folder)))
+            except datasets.CancelledError:
+                # the user pressed "Przerwij": that is not an error, and calling it
+                # one made a deliberate decision look like a fault
+                self.q.put(("data_cancelled", None))
             except Exception as e:                           # noqa: BLE001
                 self.q.put(("data_error", f"{type(e).__name__}: {e}"))
         threading.Thread(target=work, daemon=True).start()
@@ -12817,6 +12829,10 @@ class GyraCorePrimerApp(ctk.CTk):
                 f = self.bridge.blast_only(folder, genome, self._data_cb, self.cancel_event,
                                            org=o)
                 self.q.put(("data_done", (f, folder)))
+            except datasets.CancelledError:
+                # the user pressed "Przerwij": that is not an error, and calling it
+                # one made a deliberate decision look like a fault
+                self.q.put(("data_cancelled", None))
             except Exception as e:                           # noqa: BLE001
                 self.q.put(("data_error", f"{type(e).__name__}: {e}"))
         threading.Thread(target=work, daemon=True).start()
@@ -14162,6 +14178,22 @@ class GyraCorePrimerApp(ctk.CTk):
         if res.get("free_gb", -1) >= 0:
             ctk.CTkLabel(self.ds_box, text=f"Wolne miejsce na dysku z danymi: {res['free_gb']:.1f} GB",
                          font=_font(11), text_color=MUTED, anchor="w").pack(fill="x", padx=6)
+
+    def _on_data_cancelled(self, _data=None):
+        """"Przerwij" pressed: say what happens next, and do not call it an error.
+
+        The downloads resume - the part already fetched stays in a .part file and
+        the next attempt continues it with a Range request (data/datasets.py
+        download()). So this says that, instead of showing an error window over a
+        decision the user made on purpose.
+        """
+        self._data_end()
+        self._data_msg(L("Pobieranie przerwane. To, co już się pobrało, zostaje — "
+                         "następnym razem program ruszy od tego miejsca.",
+                         "The download was stopped. What has been downloaded stays — "
+                         "next time the program picks up from there."))
+        self._toast(tr("Przerwano — pobrane części zostają"))
+        self.refresh_data_status()
 
     def _on_data_error(self, msg):
         self._data_end()

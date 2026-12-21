@@ -4,6 +4,27 @@ Numeracja wersji: `MAJOR.MINOR.PATCH` (zmiana metodyki / nowe funkcje / poprawki
 Numer wersji jest w `gyracore_primer/version.py`; widać go w programie, w raportach HTML
 oraz w pliku `primers.json` każdego wyniku.
 
+## 4.8.10 — 2026-12-21
+**Przerwanie pobierania to nie błąd.** Kliknięcie „Przerwij" kończyło się
+okienkiem z czerwonym krzyżykiem i napisem `CancelledError: przerwano
+pobieranie`. To była decyzja użytkownika, a nie usterka — i w dodatku nic nie
+mówiła o tym, co się stało z już pobranymi megabajtami.
+
+Teraz program pisze pod folderem danych: **„Pobieranie przerwane. To, co już
+się pobrało, zostaje — następnym razem program ruszy od tego miejsca"**, i daje
+krótkie potwierdzenie w rogu. Żadnego okna do odklikania, bo nie ma czego
+potwierdzać.
+
+I to nie jest obietnica na wyrost: pobrany fragment zostaje w pliku `.part`,
+a kolejna próba dociąga resztę nagłówkiem `Range`, po sprawdzeniu, że fragment
+pochodzi z tego samego pliku (`data/datasets.py`). Wszystkie cztery wątki, które
+pobierają dane, rozróżniają teraz przerwanie od awarii, zanim cokolwiek trafi
+na ekran. Cztery testy tego pilnują — w tym jeden na działającym oknie, że przy
+przerwaniu nie pojawia się żadne okno błędu ani ostrzeżenia.
+
+Projektowanie starterów przerywa się poprawnie od dawna (zapisuje raport dla
+już policzonych genów), więc zmiana dotyczy wyłącznie pobierania danych.
+
 ## 4.8.9 — 2026-12-18
 **Program na pulpicie zdalnym rysuje teraz dużo mniej.** Zgłoszenie brzmiało
 nietypowo: na laptopie chodzi dobrze, a na serwerze „tysiąc razy lepszym" —
