@@ -241,6 +241,39 @@ def _scroll_log(line):
 SCROLL_DEBUG = bool(os.environ.get("GYRACORE_SCROLL_DEBUG"))
 
 
+def _remote_session() -> bool:
+    """Is this window being shown over a remote desktop?
+
+    Then everything drawn travels over the network, and the power of the machine
+    at the other end does not help at all: a smooth animation asks for a new
+    frame as often as the event loop allows, and each frame is a screen update
+    to send. That is why the program ran well on a laptop and badly on a server
+    many times faster. Where the display is remote, the program draws less -
+    the wheel moves the content in one step and the spinners turn slower.
+
+    GYRACORE_REMOTE=1 / =0 forces it either way, which is how the two can be
+    compared on one machine.
+    """
+    forced = os.environ.get("GYRACORE_REMOTE")
+    if forced is not None:
+        return forced not in ("", "0", "no", "false")
+    if sys.platform.startswith("win"):        # IS_WIN is defined further down
+        try:
+            import ctypes
+            return bool(ctypes.windll.user32.GetSystemMetrics(0x1000))  # SM_REMOTESESSION
+        except Exception:                                    # noqa: BLE001
+            return False
+    if os.environ.get("SSH_CONNECTION") or os.environ.get("SSH_CLIENT"):
+        return True
+    display = os.environ.get("DISPLAY", "")
+    # ":0" is this machine's own screen; "host:0" is someone else's
+    return bool(display) and not display.startswith((":", "localhost:", "unix:"))
+
+
+#: the display is at the other end of a network - see _remote_session()
+REMOTE = _remote_session()
+
+
 def _install_smooth_scroll():
     """Smooth mouse-wheel scrolling in every scrollable area.
 
@@ -332,6 +365,7 @@ def _install_smooth_scroll():
                 line = (f"[przewijanie] klatek {len(d)}  mediana {d[len(d) // 2]:.1f} ms  "
                         f"95% {d[int(len(d) * 0.95)]:.1f} ms  najdłuższa {d[-1]:.1f} ms{extra}"
                         f"  bufor okna: {'tak' if comp else 'nie'}"
+                        f"  pulpit zdalny: {'tak' if REMOTE else 'nie'}"
                         f"\n    strona: {page}  elementów: {n_w}  wysokość treści: {h_c} px"
                         f"  najwyższa: {tall[1]} {tall[0]} px\n    rodzaje: {top}")
                 print(line, flush=True)
@@ -415,6 +449,16 @@ def _install_smooth_scroll():
                 return None
             cv = self._parent_canvas
             if cv.yview() == (0.0, 1.0):
+                return None
+            if REMOTE:
+                # a remote desktop: the animation would send a screenful per frame
+                if not getattr(self, "_sm_px", False):
+                    self._sm_px = True
+                    cv.configure(yscrollincrement=1)
+                here = int(round(cv.canvasy(0)))
+                want = max(0.0, min(here + notches * STEP * _wscale(self),
+                                    _bounds(self, cv)))
+                cv.yview_scroll(int(round(want)) - here, "units")
                 return None
             if not getattr(self, "_sm_px", False):
                 self._sm_px = True
@@ -1574,7 +1618,7 @@ class RebuildCover(tk.Toplevel):
             return
         self._t = 0.0
         self.tick()
-        self.after(40, self._spin)
+        self.after(160 if REMOTE else 40, self._spin)
 
 
 class Loader(tk.Frame):
@@ -4616,13 +4660,18 @@ class GyraCorePrimerApp(ctk.CTk):
 
         A fixed width cut "Genotypowanie SNP" in half. Measuring the entries
         means a new one - or a longer translation - cannot be clipped either.
+        Both languages are measured, so switching the language does not change
+        the width of the window.
         """
         try:
             import tkinter.font as tkfont
             f = _font(14)
             measure = tkfont.Font(root=self, family=f.cget("family"),
                                   size=f.cget("size")).measure
-            widest = max(measure(tr(label)) for _k, label in self.NAV_ITEMS)
+            # both languages at once: otherwise the menu would change width when
+            # the language is switched, and the window must not jump
+            widest = max(max(measure(label), measure(i18n.EN.get(label, label)))
+                         for _k, label in self.NAV_ITEMS)
         except (tk.TclError, ValueError):
             return type(self).SB_WIDE
         return max(type(self).SB_WIDE,
