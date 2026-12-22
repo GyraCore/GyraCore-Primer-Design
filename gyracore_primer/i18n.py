@@ -300,6 +300,7 @@ EN = {
     "Python ≥ 3.12": "Python ≥ 3.12",
     "nie zainstalowano": "not installed",
     "Plik": "File",
+    "Przerwano — pobrane części zostają": "Stopped — what was downloaded stays",
     "Potrzebne do": "Needed for",
     "Napraw w „Środowisku”": "Fix it in “Environment”",
     "Pobierz dane organizmu": "Download this organism's data",
