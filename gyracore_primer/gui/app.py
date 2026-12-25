@@ -4110,8 +4110,9 @@ class GyraCorePrimerApp(ctk.CTk):
             pass
 
     def _img(self, name, size):
-        p = os.path.join(ASSETS, name)
-        im = Image.open(p)
+        # the folder is named in the call itself: the program opens only its own
+        # pictures, and tests/test_images.py reads that from here
+        im = Image.open(os.path.join(ASSETS, name))
         return ctk.CTkImage(light_image=im, dark_image=im, size=(size, size))
 
     LAZY_PAGES = ("privacy", "about")          # statyczne strony: przy przebudowie w tle
