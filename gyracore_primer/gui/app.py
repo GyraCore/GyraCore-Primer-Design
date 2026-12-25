@@ -240,38 +240,8 @@ def _scroll_log(line):
 #: are even or one of them takes tens of times longer than the rest (and on what).
 SCROLL_DEBUG = bool(os.environ.get("GYRACORE_SCROLL_DEBUG"))
 
-
-def _remote_session() -> bool:
-    """Is this window being shown over a remote desktop?
-
-    Then everything drawn travels over the network, and the power of the machine
-    at the other end does not help at all: a smooth animation asks for a new
-    frame as often as the event loop allows, and each frame is a screen update
-    to send. That is why the program ran well on a laptop and badly on a server
-    many times faster. Where the display is remote, the program draws less -
-    the wheel moves the content in one step and the spinners turn slower.
-
-    GYRACORE_REMOTE=1 / =0 forces it either way, which is how the two can be
-    compared on one machine.
-    """
-    forced = os.environ.get("GYRACORE_REMOTE")
-    if forced is not None:
-        return forced not in ("", "0", "no", "false")
-    if sys.platform.startswith("win"):        # IS_WIN is defined further down
-        try:
-            import ctypes
-            return bool(ctypes.windll.user32.GetSystemMetrics(0x1000))  # SM_REMOTESESSION
-        except Exception:                                    # noqa: BLE001
-            return False
-    if os.environ.get("SSH_CONNECTION") or os.environ.get("SSH_CLIENT"):
-        return True
-    display = os.environ.get("DISPLAY", "")
-    # ":0" is this machine's own screen; "host:0" is someone else's
-    return bool(display) and not display.startswith((":", "localhost:", "unix:"))
-
-
-#: the display is at the other end of a network - see _remote_session()
-REMOTE = _remote_session()
+#: how much the program may draw on this machine - see system/display.py
+from gyracore_primer.system import display                       # noqa: E402
 
 
 def _install_smooth_scroll():
@@ -324,6 +294,7 @@ def _install_smooth_scroll():
         self._sm_job = None
         _set_fast_timer(False)
         _composited_pause(self.winfo_toplevel(), False)
+        display._note_frames(getattr(self, "_sm_frames", None) or [])
         if SCROLL_DEBUG:
             t = getattr(self, "_sm_frames", None) or []
             if len(t) > 2:
@@ -365,7 +336,9 @@ def _install_smooth_scroll():
                 line = (f"[przewijanie] klatek {len(d)}  mediana {d[len(d) // 2]:.1f} ms  "
                         f"95% {d[int(len(d) * 0.95)]:.1f} ms  najdłuższa {d[-1]:.1f} ms{extra}"
                         f"  bufor okna: {'tak' if comp else 'nie'}"
-                        f"  pulpit zdalny: {'tak' if REMOTE else 'nie'}"
+                        f"  pulpit zdalny: {'tak' if display.REMOTE else 'nie'}"
+                        f"  bateria: {'tak' if display.on_battery() else 'nie'}"
+                        f"  tryb oszczędny: {'tak' if display.frugal_draw() else 'nie'}"
                         f"\n    strona: {page}  elementów: {n_w}  wysokość treści: {h_c} px"
                         f"  najwyższa: {tall[1]} {tall[0]} px\n    rodzaje: {top}")
                 print(line, flush=True)
@@ -377,8 +350,12 @@ def _install_smooth_scroll():
         cv = self._parent_canvas
         try:
             now = time.perf_counter()
-            if SCROLL_DEBUG:
-                self._sm_frames = (getattr(self, "_sm_frames", None) or []) + [now]
+            # measured on every scroll, not only when debugging: this is what tells
+            # the program the computer has stopped keeping up (_note_frames)
+            frames = getattr(self, "_sm_frames", None) or []
+            frames.append(now)
+            del frames[:-240]
+            self._sm_frames = frames
             dt = min(0.05, max(0.0, now - self._sm_t))
             self._sm_t = now
             # a critically damped spring: the speed changes smoothly even when
@@ -450,15 +427,19 @@ def _install_smooth_scroll():
             cv = self._parent_canvas
             if cv.yview() == (0.0, 1.0):
                 return None
-            if REMOTE:
-                # a remote desktop: the animation would send a screenful per frame
+            if display.frugal_draw():
+                # a remote desktop sends a screenful per frame; a computer on its
+                # battery, or one simply too slow, cannot draw them in time. One
+                # step per wheel click then beats an animation that stutters.
                 if not getattr(self, "_sm_px", False):
                     self._sm_px = True
                     cv.configure(yscrollincrement=1)
                 here = int(round(cv.canvasy(0)))
                 want = max(0.0, min(here + notches * STEP * _wscale(self),
                                     _bounds(self, cv)))
+                t0 = time.perf_counter()
                 cv.yview_scroll(int(round(want)) - here, "units")
+                display._note_shift((time.perf_counter() - t0) * 1000.0)
                 return None
             if not getattr(self, "_sm_px", False):
                 self._sm_px = True
@@ -536,8 +517,11 @@ _FAST_TIMER = [0]
 
 def _set_fast_timer(on):
     """Windows: a 1 ms system timer resolution for the duration of the animation
-    only."""
+    only - and never on a battery, where it costs power and buys nothing,
+    because there is no animation to time then."""
     if not IS_WIN:
+        return
+    if on and display.on_battery():
         return
     try:
         import ctypes
@@ -1618,7 +1602,7 @@ class RebuildCover(tk.Toplevel):
             return
         self._t = 0.0
         self.tick()
-        self.after(160 if REMOTE else 40, self._spin)
+        self.after(160 if display.frugal_draw() else 40, self._spin)
 
 
 class Loader(tk.Frame):

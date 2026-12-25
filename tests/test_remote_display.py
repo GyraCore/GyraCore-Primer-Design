@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 GyraCore (see LICENSE)
-"""Over a remote desktop the program must draw less.
+"""Where drawing is expensive, the program must draw less.
 
 The program ran smoothly on a laptop and badly on a server many times faster —
 because that server was reached over Remote Desktop. Then the speed of the
@@ -38,7 +38,7 @@ needs_screen = pytest.mark.skipif(bool(_no_screen()), reason=_no_screen() or "ok
 # ── the detection itself: no window needed, so it runs everywhere ────────────
 def _detect(**env):
     """_remote_session() with exactly this environment."""
-    from gyracore_primer.gui import app
+    from gyracore_primer.system import display as app
     keep = {k: os.environ.get(k) for k in
             ("GYRACORE_REMOTE", "SSH_CONNECTION", "SSH_CLIENT", "DISPLAY")}
     try:
@@ -53,7 +53,6 @@ def _detect(**env):
                 os.environ[k] = v
 
 
-@pytest.mark.skipif(bool(_no_screen()), reason="potrzebny moduł okna")
 def test_it_knows_a_remote_display_from_a_local_one():
     assert _detect(GYRACORE_REMOTE="1") is True, "it must be forceable for a comparison"
     assert _detect(GYRACORE_REMOTE="0") is False
@@ -111,16 +110,24 @@ def _scrollable(mod, w):
     return found[0] if found else None
 
 
-def _shifts(mod, w, area, remote, clicks=5):
-    """How many times the content is moved on screen for `clicks` wheel clicks."""
+def _shifts(mod, w, area, remote, clicks=5, slow=False):
+    """How many times the content is moved on screen for `clicks` wheel clicks.
+
+    Both reasons for the sparing mode are set here on purpose. The virtual
+    screen these tests run on is itself slow, so the program measures that and
+    switches to one step per click by itself — which is the feature working, and
+    which would make a comparison meaningless if it were left to chance.
+    """
     cv = area._parent_canvas
     cv.yview_moveto(0)
     _pump(w, 0.3)
     counted = []
     real = cv.yview_scroll
     cv.yview_scroll = lambda *a, **k: (counted.append(1), real(*a, **k))[1]
-    was = mod.REMOTE
-    mod.REMOTE = remote
+    was, was_slow, shifts = mod.display.REMOTE, mod.display._SLOW[0], list(mod.display._SHIFTS)
+    mod.display.REMOTE = remote
+    mod.display._SLOW[0] = slow
+    del mod.display._SHIFTS[:]
     try:
         class Wheel:
             delta = -120
@@ -132,7 +139,8 @@ def _shifts(mod, w, area, remote, clicks=5):
         _pump(w, 0.8)
         return len(counted), cv.canvasy(0)
     finally:
-        mod.REMOTE = was
+        mod.display.REMOTE, mod.display._SLOW[0] = was, was_slow
+        mod.display._SHIFTS[:] = shifts
         cv.yview_scroll = real
 
 
@@ -147,3 +155,50 @@ def test_a_remote_display_gets_one_shift_per_wheel_click(scrolling):
         f"local {local_shifts} vs remote {remote_shifts} — the modes do not differ"
     assert remote_px > 0 and abs(remote_px - local_px) < 2, \
         f"it scrolled a different distance: {remote_px} vs {local_px}"
+
+
+# ── and the same for a computer that simply cannot keep up ───────────────────
+def test_slow_frames_turn_the_sparing_mode_on_and_fast_ones_turn_it_off():
+    """It is measured, not guessed from what the computer calls itself.
+
+    A laptop on its battery slows its processor down; so does an old machine
+    with no battery at all. Rather than ask the computer what it is, the program
+    times its own frames: 40 ms a frame is 25 per second, which the eye sees as
+    stutter, so the animation gives way to one step per wheel click. When the
+    single steps turn out quick again, the animation comes back — without that
+    the sparing mode would be a one-way door, because it measures no frames.
+    """
+    from gyracore_primer.system import display as mod
+    was, shifts = mod._SLOW[0], list(mod._SHIFTS)
+    try:
+        mod._SLOW[0] = False
+        mod._note_frames([i * 0.040 for i in range(12)])      # 25 frames a second
+        assert mod._SLOW[0] is True, "it did not notice the computer falling behind"
+        del mod._SHIFTS[:]
+        for _ in range(5):
+            mod._note_shift(3.0)                              # quick single steps
+        assert mod._SLOW[0] is False, "there is no way back from the sparing mode"
+        mod._note_frames([i * 0.008 for i in range(12)])      # 125 frames a second
+        assert mod._SLOW[0] is False
+    finally:
+        mod._SLOW[0] = was
+        mod._SHIFTS[:] = shifts
+
+
+def test_asking_about_the_battery_never_raises():
+    """It runs on every wheel click, on systems that answer and ones that do not."""
+    from gyracore_primer.system import display as mod
+    assert mod.on_battery(max_age=0) in (True, False)
+
+
+@needs_screen
+def test_a_computer_that_cannot_keep_up_gets_one_shift_per_click(scrolling):
+    mod, w, area = scrolling
+    slow_shifts, slow_px = _shifts(mod, w, area, remote=False, slow=True)
+    fast_shifts, fast_px = _shifts(mod, w, area, remote=False, slow=False)
+    assert slow_shifts <= 5, \
+        f"{slow_shifts} screen updates for 5 clicks — it is still animating"
+    assert fast_shifts > slow_shifts * 3, \
+        f"measured slow {slow_shifts} vs keeping up {fast_shifts} — no difference"
+    assert slow_px > 0 and abs(slow_px - fast_px) < 2, \
+        f"it scrolled a different distance: {slow_px} vs {fast_px}"
