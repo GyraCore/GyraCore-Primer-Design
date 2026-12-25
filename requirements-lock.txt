@@ -10,7 +10,7 @@
 # Wersje narzędzi, które naprawdę policzyły dany wynik, zapisują się w primers.json
 # w polu "toolchain" — tam widać też wersję BLAST+, której pip nie instaluje.
 primer3-py==2.4.0
-biopython==1.88
+biopython==1.89
 numpy==2.5.5
 openpyxl==3.1.5
 customtkinter==6.0.0
