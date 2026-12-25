@@ -4,6 +4,38 @@ Numeracja wersji: `MAJOR.MINOR.PATCH` (zmiana metodyki / nowe funkcje / poprawki
 Numer wersji jest w `gyracore_primer/version.py`; widać go w programie, w raportach HTML
 oraz w pliku `primers.json` każdego wyniku.
 
+## 4.9.0 — 2026-12-25
+**Program dostosowuje się teraz do maszyny, na której jest otwarty.** Na
+laptopie odłączonym od ładowarki procesor sam się zwalnia — tego żaden program
+nie przeskoczy. Może natomiast robić **mniej roboty**, kiedy widzi, że komputer
+nie nadąża.
+
+I widzi to **z pomiaru**, nie z nazwy sprzętu. Przy każdym przewijaniu program
+mierzy czas własnych klatek. Jeśli mediana przekroczy 22 ms (czyli mniej niż
+45 klatek na sekundę — oko widzi to jako szarpanie), animacja ustępuje miejsca
+**jednemu skokowi na kliknięcie kółkiem**, dokładnie tak jak przy pulpicie
+zdalnym. Gdy pojedyncze skoki znów idą poniżej 12 ms, animacja wraca. Bez tej
+drogi powrotnej tryb oszczędny byłby pułapką bez wyjścia, bo sam niczego nie
+mierzy.
+
+Bateria jest drugą, niezależną przesłanką: na Windows program pyta system
+(`GetSystemPowerStatus`), na Linuksie czyta `/sys/class/power_supply`. Przy
+pracy na baterii program dodatkowo **nie podkręca zegara systemowego do 1 ms** —
+to kosztowało prąd, a przy braku animacji nic nie dawało.
+
+Zapis pomiarów (`GYRACORE_SCROLL_DEBUG=1`) mówi teraz, która z trzech przesłanek
+zadziałała: pulpit zdalny, bateria czy zmierzona wolność maszyny.
+
+Cała ta logika mieszka w `gyracore_primer/system/display.py`, a nie w pliku
+okna — to pytanie o maszynę, nie o widżety. Dzięki temu sprawdzają ją testy
+także tam, gdzie nie ma w ogóle ekranu (na przykład w CI).
+
+Ciekawostka z testów: wirtualny ekran, na którym chodzą testy okna, sam jest
+na tyle wolny, że program **wykrył to i przeszedł w tryb oszczędny z własnej
+woli** — przez co pierwsze podejście do testu porównawczego się posypało. To
+najlepszy dowód, że mechanizm działa na nieprzewidzianej maszynie, a nie tylko
+tam, gdzie go wpisano.
+
 ## 4.8.11 — 2026-12-25
 **Zgłoszenie bezpieczeństwa w Pillow: tego programu nie dotyczy — i jest to
 teraz pilnowane testami.** GitHub zgłosił lukę w Pillow (`ImageMath`:
