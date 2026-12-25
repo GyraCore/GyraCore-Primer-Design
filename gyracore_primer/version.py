@@ -8,5 +8,5 @@ Numbering: MAJOR.MINOR.PATCH
   features, PATCH — bug fixes. Describe every change in CHANGELOG.md.
 """
 APP_NAME = "GyraCore Primer Design"
-VERSION = "4.8.10"
-RELEASE_DATE = "2026-12-21"
+VERSION = "4.8.11"
+RELEASE_DATE = "2026-12-25"

@@ -4,6 +4,28 @@ Numeracja wersji: `MAJOR.MINOR.PATCH` (zmiana metodyki / nowe funkcje / poprawki
 Numer wersji jest w `gyracore_primer/version.py`; widać go w programie, w raportach HTML
 oraz w pliku `primers.json` każdego wyniku.
 
+## 4.8.11 — 2026-12-25
+**Zgłoszenie bezpieczeństwa w Pillow: tego programu nie dotyczy — i jest to
+teraz pilnowane testami.** GitHub zgłosił lukę w Pillow (`ImageMath`:
+`INT32_MIN` dzielone lub modulo przez −1 przepełnia się i proces ginie na
+`SIGFPE`). Poprawionej wersji **nie ma** — zgłoszenie obejmuje wszystkie wydania
+do 13.0.0 włącznie — więc nie ma czego podbić w `requirements.txt`.
+
+Żeby ta luka cokolwiek zrobiła, potrzebne są dwie rzeczy naraz: obraz
+z niepewnego źródła i `ImageMath` liczące na jego pikselach. Ten program nie
+robi ani jednego, ani drugiego. Sprawdzone w kodzie: `ImageMath` nie występuje
+nigdzie, a **każdy** otwierany obraz to własna ikona PNG programu, jadąca
+w paczce (`assets/`). Nie ma ścieżki, którą trafiłby tu plik wybrany przez
+użytkownika, ani TIFF, ani żadnej arytmetyki na pikselach.
+
+To była prawda w dniu zgłoszenia. Żeby została prawdą, dwa testy czytają teraz
+kod: pierwszy pada, gdy `ImageMath` pojawi się gdziekolwiek, drugi — gdy
+program otworzy obraz spoza własnych zasobów. Wtedy trzeba będzie tę ocenę
+zrobić od nowa, zamiast polegać na tym, co kiedyś sprawdziłam.
+
+To wydanie nie zmienia działania programu — nie ma potrzeby go instalować, jeśli
+masz 4.8.10.
+
 ## 4.8.10 — 2026-12-21
 **Przerwanie pobierania to nie błąd.** Kliknięcie „Przerwij" kończyło się
 okienkiem z czerwonym krzyżykiem i napisem `CancelledError: przerwano
