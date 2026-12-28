@@ -4,6 +4,30 @@ Numeracja wersji: `MAJOR.MINOR.PATCH` (zmiana metodyki / nowe funkcje / poprawki
 Numer wersji jest w `gyracore_primer/version.py`; widać go w programie, w raportach HTML
 oraz w pliku `primers.json` każdego wyniku.
 
+## 4.9.2 — 2026-12-28
+**Rozwijane menu jest gotowe, zanim okno się pokaże.** To było zwykłe złe
+ustawienie kolejności: menu jest osobnym oknem, trzymanym w pogotowiu poza
+ekranem, a przygotowywano je **200 ms po** odsłonięciu okna programu. Przez te
+dwie dziesiąte sekundy pierwsze kliknięcia trafiały w menu, które jeszcze się
+nie załadowało — dokładnie tak, jak to opisałaś. Teraz przygotowuje się przed
+pokazaniem okna (i tak rysuje się niewidocznie), a późniejsza próba została
+jako zapasowa. Zmierzone na starcie: gotowe w 3032 ms zamiast 3854 ms, czyli
+**przed** odsłonięciem, a nie po.
+
+**Układ ma ostatnie słowo, zanim cokolwiek widać.** Zawijanie tekstu do
+szerokości jest celowo odroczone (`fitwrap`), żeby ciągnięcie krawędzi okna nie
+przeliczało go na każdy piksel. Przy starcie ten odroczony przelicznik mógł
+wypaść już po pokazaniu okna — a gdy tekst przełamie się z dwóch linii na
+jedną, wszystko pod nim przeskakuje. Przed odsłonięciem okna program wymusza
+teraz dokończenie układu i stosuje wszystkie czekające przeliczenia
+(`_settle_layout`, `_flush_wraps`), więc nie ma już czego dopowiadać na widoku.
+
+Uczciwe zastrzeżenie: **drugiej rzeczy nie udało mi się odtworzyć u siebie**.
+Na wirtualnym ekranie, na którym testuję, elementy dostają prawdziwe rozmiary
+dopiero przy mapowaniu okna — to artefakt tego środowiska, nie Windowsa.
+Poprawka trafia dokładnie w moment, w którym u Ciebie okno się odsłania, ale
+potwierdzić ją może dopiero Twój komputer.
+
 ## 4.9.1 — 2026-12-28
 **Po przełączeniu języka znikały projekty.** Zgłoszenie brzmiało jak rozdzielenie
 danych na polskie i angielskie — i dobrze, że zabrzmiało, bo pod spodem siedziało
