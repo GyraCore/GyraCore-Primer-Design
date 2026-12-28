@@ -5135,6 +5135,7 @@ class GyraCorePrimerApp(ctk.CTk):
             self.attributes("-alpha", 0.0)
             self.deiconify()
             self._maximize_now()               # jeszcze niewidoczne: bez przeskoku
+            self._settle_layout()              # the texts re-wrap while still invisible
             win_double_buffer(self)
         except tk.TclError:
             pass
@@ -5156,8 +5157,59 @@ class GyraCorePrimerApp(ctk.CTk):
             return
         self.after(120, self._splash_wait)
 
+    def _settle_layout(self, rounds: int = 3):
+        """Lets the widgets finish answering the window's final size.
+
+        A resize reaches them as a <Configure> event, and every text that wraps
+        to the width re-wraps in the handler - which runs later, from the event
+        loop. Done after the window is on the screen, that is the start-up jump:
+        the footer went from two lines to one and the content stepped down 14 px
+        in front of the user. Here it happens while nothing is visible yet.
+        """
+        for _ in range(rounds):
+            try:
+                self.update_idletasks()
+                self.update()
+                self._flush_wraps()
+            except tk.TclError:
+                return
+
+    def _flush_wraps(self):
+        """Applies every text re-wrap that is still waiting on its timer.
+
+        fitwrap puts the change off by WRAP_IDLE ms on purpose, so that dragging
+        the window edge does not re-wrap on every pixel of width. At start-up
+        that delay landed after the window was already on the screen - which is
+        the jump: the footer went from two lines to one and the content below it
+        stepped down. Here the waiting ones are applied while nothing is visible.
+        """
+        def walk(w):
+            if getattr(w, "_hf_job", None) is not None:
+                try:
+                    w.after_cancel(w._hf_job)
+                except (tk.TclError, ValueError):
+                    pass
+                w._hf_job = None
+                want = getattr(w, "_hf_want", None)
+                if want is not None and getattr(w, "_hf_wrap", None) != want:
+                    w._hf_wrap = want
+                    try:
+                        w.configure(wraplength=want)
+                    except tk.TclError:
+                        pass
+            for child in w.winfo_children():
+                walk(child)
+        try:
+            walk(self)
+        except tk.TclError:
+            pass
+
     def _reveal_window(self):
-        self.after(200, self._sbw_prepare)
+        # The expanded menu is made ready BEFORE the window is shown, not 200 ms
+        # after it: it draws itself off screen either way, and waiting meant the
+        # first clicks met a menu that had not loaded yet.
+        self._sbw_prepare()
+        self.after(200, self._sbw_prepare)       # a second try if the first was too early
         self.after(400, self._install_restore_guard)
         # a maximized window knows the work area of the screen (the taskbar) — the
         # dialog windows compute their size from it, so that they fit
@@ -5170,12 +5222,16 @@ class GyraCorePrimerApp(ctk.CTk):
                 tk.Wm.geometry(self, "+%d+%d" % self._home_xy)
             self.update_idletasks()
             if IS_WIN:
+                # the last word on the layout BEFORE anything is seen: a re-wrap
+                # still sitting on its timer would otherwise land on screen
+                self._settle_layout()
                 self.attributes("-alpha", 1.0)   # the window is already drawn (invisible)
                 # the layered style has done its job — without removing it every
                 # redraw of the window would go through the system compositor
                 self.after(300, lambda: win_drop_layered(self))
             else:
                 self._maximize_now()             # before showing: no jump
+                self._settle_layout()            # and the texts re-wrap while unseen
                 self.deiconify()
             self.lift()
         except tk.TclError:
