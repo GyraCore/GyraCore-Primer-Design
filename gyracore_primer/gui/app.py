@@ -5095,8 +5095,13 @@ class GyraCorePrimerApp(ctk.CTk):
         if ds_last is not None:
             self._on_data_status((ds_last, False))
             self._cover_tick()
+        # The projects are read again whatever happened before. They used to be read
+        # only when results had been loaded, so after a language switch with none
+        # open the list on the Design page and the one in "Results" kept whatever
+        # they held before the window was rebuilt.
+        self.refresh_projects()
+        self._cover_tick()
         if res_dir and os.path.isdir(res_dir):
-            self.refresh_projects()
             self.load_results(res_dir)         # the results are loaded once (2x before)
             if self.results and sel_idx:
                 self.select_gene(min(sel_idx, len(self.results) - 1))
@@ -5928,9 +5933,15 @@ class GyraCorePrimerApp(ctk.CTk):
                            p.get("updated"), p.get("created"), p.get("modes")]
                           for p in self.projects] + [getattr(self, "project_path", "")],
                          sort_keys=True)
-        if sig == getattr(self, "_project_list_sig", None):
+        # The signature is kept ON THE CARD, not on the window. Kept on the window
+        # it outlived the card itself: after a rebuild (a language switch) the new,
+        # empty card carried the old signature, the redraw was skipped as
+        # unnecessary, and the list stayed empty although the projects were there -
+        # which is what made an open project vanish from the screen while the pages
+        # it unlocks stayed open.
+        if sig == getattr(box, "_hf_list_sig", None):
             return
-        self._project_list_sig = sig
+        box._hf_list_sig = sig
         # first the element disappears from the layout (that stops the <Configure> events,
         # which make CustomTkinter redraw the canvas), and only then is it destroyed
         kids = list(box.winfo_children())
@@ -14071,6 +14082,9 @@ class GyraCorePrimerApp(ctk.CTk):
         # a visible page under the "Loading..." cover, without drawing in front of the user
         sig = json.dumps([rows, files, round(res.get("free_gb", -1), 1)], sort_keys=True,
                          default=str)
+        # "the box has nothing in it" is not a nicety: after the window is rebuilt the
+        # box is new and empty while the signature on the window is the old one - the
+        # same trap that left the project list empty after a language switch
         if sig != getattr(self, "_ds_sig", None) or not self.ds_box.winfo_children() or \
                 getattr(self, "_ds_cov", None) is not None:
             self._ds_sig = sig

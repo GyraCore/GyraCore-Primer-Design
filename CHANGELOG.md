@@ -4,6 +4,32 @@ Numeracja wersji: `MAJOR.MINOR.PATCH` (zmiana metodyki / nowe funkcje / poprawki
 Numer wersji jest w `gyracore_primer/version.py`; widać go w programie, w raportach HTML
 oraz w pliku `primers.json` każdego wyniku.
 
+## 4.9.1 — 2026-12-28
+**Po przełączeniu języka znikały projekty.** Zgłoszenie brzmiało jak rozdzielenie
+danych na polskie i angielskie — i dobrze, że zabrzmiało, bo pod spodem siedziało
+co innego. Sprawdzone: projekty leżą w jednym folderze `results` niezależnie od
+języka, a lista czyta po prostu dysk. Nic nie jest rozdzielone.
+
+Winowajcą było przyspieszenie rysowania. Lista projektów przerysowuje się tylko
+wtedy, gdy jej treść się zmieniła — porównuje „podpis" zawartości. Ten podpis
+trzymany był **przy oknie**, a nie przy karcie. Po przebudowie okna (czyli przy
+zmianie języka) karta była nowa i pusta, ale podpis zostawał stary, więc
+przerysowanie uznawano za zbędne i karta zostawała pusta **na zawsze**. Projekt
+był przez cały czas otwarty — i właśnie dlatego dało się wejść w etapy, które bez
+projektu są zablokowane. To nie była niespójność, tylko jedna rzecz źle narysowana.
+
+Podpis mieszka teraz **przy karcie**: nowa karta nie ma żadnego podpisu, więc
+zawsze się wypełnia. Przy okazji lista projektów odświeża się po przebudowie
+zawsze, a nie tylko wtedy, gdy akurat były wczytane wyniki. Ta sama pułapka
+w „Danych i bazach" była już zabezpieczona — dopisałam tam komentarz i test, żeby
+nikt tego zabezpieczenia nie usunął jako zbędnego.
+
+**A raporty już są dwujęzyczne** — i to od dawna. Każdy raport powstaje z wersją
+polską i angielską naraz, w jednym pliku, z przełącznikiem w środku; pokazuje
+się ta, która pasuje do języka programu. Czyli dokładnie to, co proponowałaś:
+nikt nie musi nic przeliczać, żeby zajrzeć do projektu zrobionego przez kogoś
+w drugim języku.
+
 ## 4.9.0 — 2026-12-25
 **Program dostosowuje się teraz do maszyny, na której jest otwarty.** Na
 laptopie odłączonym od ładowarki procesor sam się zwalnia — tego żaden program
